@@ -17,6 +17,7 @@ const pageNames = {
   '/my-account': 'Account',
   '/my-account/profile': 'Profile',
   '/my-account/orders': 'My orders',
+  '/my-account/orders/refunds': 'Refunds',
   '/my-account/orders/track': 'Order tracking',
   '/my-account/wishlist': 'Wishlist',
   '/my-account/addresses': 'Addresses',
@@ -31,9 +32,11 @@ function AccountLayout() {
   const { user, logout } = useAuth()
   const isInvoice = pathname.endsWith('/invoice')
   const isOrderDetails = /^\/my-account\/orders\/[^/]+$/.test(pathname)
+  const isReorderPage = /^\/my-account\/orders\/[^/]+\/reorder$/.test(pathname)
+  const isReturnsPage = /^\/my-account\/orders\/[^/]+\/returns$/.test(pathname)
   const currentPage = isInvoice
     ? 'Invoice'
-    : pageNames[pathname] || (isOrderDetails ? 'Order details' : 'Account')
+    : pageNames[pathname] || (isReorderPage ? 'Reorder' : isReturnsPage ? 'Returns' : isOrderDetails ? 'Order details' : 'Account')
   const selectedMenuPath = pathname.startsWith('/my-account/orders')
     ? '/my-account/orders'
     : pathname
