@@ -21,8 +21,11 @@ const MyOrders = lazy(() => import('../pages/MyAccount/MyOrders.jsx'))
 const OrderDetails = lazy(() => import('../pages/MyAccount/OrderDetails.jsx'))
 const OrderInvoice = lazy(() => import('../pages/MyAccount/OrderInvoice.jsx'))
 const OrderTracking = lazy(() => import('../pages/MyAccount/OrderTracking.jsx'))
+const Reorder = lazy(() => import('../pages/MyAccount/Reorder.jsx'))
+const Refunds = lazy(() => import('../pages/MyAccount/Refunds.jsx'))
+const Returns = lazy(() => import('../pages/MyAccount/Returns.jsx'))
 const AccountWishlist = lazy(() => import('../pages/MyAccount/AccountWishlist.jsx'))
-const AccountPlaceholder = lazy(() => import('../pages/MyAccount/AccountPlaceholder.jsx'))
+const Notifications = lazy(() => import('../pages/MyAccount/Notifications.jsx'))
 const NotFound = lazy(() => import('../pages/NotFound/NotFound.jsx'))
 const Register = lazy(() => import('../pages/Register.jsx'))
 const ResetPassword = lazy(() => import('../pages/ResetPassword.jsx'))
@@ -79,12 +82,15 @@ function AppRoutes() {
             <Route path="profile" element={<Profile />} />
             <Route path="orders" element={<MyOrders />} />
             <Route path="orders/track" element={<OrderTracking />} />
+            <Route path="orders/refunds" element={<Refunds />} />
+            <Route path="orders/:orderId/reorder" element={<Reorder />} />
+            <Route path="orders/:orderId/returns" element={<Returns />} />
             <Route path="orders/:orderId" element={<OrderDetails />} />
             <Route path="orders/:orderId/invoice" element={<OrderInvoice />} />
             <Route path="wishlist" element={<AccountWishlist />} />
             <Route path="addresses" element={<AddressBook />} />
             <Route path="payment-methods" element={<PaymentMethods />} />
-            <Route path="notifications" element={<AccountPlaceholder title="Notifications" />} />
+            <Route path="notifications" element={<Notifications />} />
             <Route path="support" element={<Support />} />
           </Route>
           <Route path="*" element={<NotFound />} />

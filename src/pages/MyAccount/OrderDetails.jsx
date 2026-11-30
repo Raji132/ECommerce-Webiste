@@ -26,6 +26,12 @@ function OrderDetails() {
             <div className="order-item__details">
               <h2>{item.name}</h2>
               <p>{item.brand} · Qty {item.quantity}</p>
+              <Link
+                className="order-item__reorder"
+                to={`/my-account/orders/${order.id}/reorder?item=${index}`}
+              >
+                Reorder
+              </Link>
             </div>
             <strong>{item.price}</strong>
           </article>
@@ -46,6 +52,16 @@ function OrderDetails() {
         <Link className="order-button order-button--dark" to={`/my-account/orders/${order.id}/invoice`}>
           Download invoice
         </Link>
+        {order.status === 'Delivered' && (
+          <Link className="order-button order-button--primary" to={`/my-account/orders/${order.id}/returns`}>
+            Request a return
+          </Link>
+        )}
+        {order.status === 'Refunded' && (
+          <Link className="order-button order-button--primary" to="/my-account/orders/refunds">
+            View refund status
+          </Link>
+        )}
       </div>
 
       <p className="order-support">Need help with this order? <Link to="/my-account/support">Contact support <span aria-hidden="true">→</span></Link></p>
