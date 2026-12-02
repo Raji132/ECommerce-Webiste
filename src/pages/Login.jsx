@@ -1,17 +1,24 @@
 import './Login.css'
 import loginImage from '../assets/images/login_logo.jpg'
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateEmailPassword } from '../utils/authForm.js'
 import { useAuth } from '../hooks/useAuth.js'
-import { authApi } from '../services/service.js'
+import { authApi, getGoogleAuthUrl } from '../services/service.js'
 
 function Login() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { login } = useAuth()
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => searchParams.get('error') || '')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (searchParams.has('error')) {
+      setSearchParams({}, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -41,6 +48,11 @@ function Login() {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  function handleGoogleLogin() {
+    setError('')
+    window.location.href = getGoogleAuthUrl()
   }
 
   return (
@@ -80,7 +92,9 @@ function Login() {
             </form>
 
             <p className="login-signup">New here? <Link to="/register">Create an account</Link></p>
-            <button className="login-google" type="button">Continue with Google</button>
+            <button className="login-google" type="button" onClick={handleGoogleLogin}>
+              Continue with Google
+            </button>
           </div>
         </div>
       </section>

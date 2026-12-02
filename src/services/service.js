@@ -10,6 +10,11 @@ export function getAuthToken() {
   }
 }
 
+export function getGoogleAuthUrl(tenantCode) {
+  const code = tenantCode || DEFAULT_TENANT_CODE
+  return `${API_BASE_URL}/auth/google?tenant=${encodeURIComponent(code)}`
+}
+
 export async function apiRequest(
   endpoint,
   { method = 'GET', body, token, tenantCode } = {}

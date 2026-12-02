@@ -11,6 +11,7 @@ function Footer() {
     '/forgot-password',
     '/verify-code',
     '/reset-password',
+    '/auth-success',
     '/cart',
     '/bag',
     '/add_to_cart',
