@@ -27,6 +27,7 @@ function Header() {
     '/forgot-password',
     '/verify-code',
     '/reset-password',
+    '/auth-success',
   ].includes(pathname)
 
   function handleSearch(event) {

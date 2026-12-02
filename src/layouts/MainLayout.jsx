@@ -10,6 +10,7 @@ function MainLayout() {
     '/forgot-password',
     '/verify-code',
     '/reset-password',
+    '/auth-success',
   ].includes(pathname)
   const isOrdersPage = pathname === '/my-account/orders'
 

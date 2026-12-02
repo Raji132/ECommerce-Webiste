@@ -11,6 +11,7 @@ const ForgotPassword = lazy(() => import('../pages/ForgotPassword.jsx'))
 const Home = lazy(() => import('../pages/Home/Home.jsx'))
 const HowItWorks = lazy(() => import('../pages/HowItWorks/HowItWorks.jsx'))
 const Login = lazy(() => import('../pages/Login.jsx'))
+const AuthSuccess = lazy(() => import('../pages/AuthSuccess.jsx'))
 const AccountLayout = lazy(() => import('../pages/MyAccount/AccountLayout.jsx'))
 const AccountDashboard = lazy(() => import('../pages/MyAccount/AccountDashboard.jsx'))
 const AddressBook = lazy(() => import('../pages/MyAccount/AddressBook.jsx'))
@@ -48,6 +49,7 @@ function AppRoutes() {
           <Route index element={<Navigate to="/login" replace />} />
           <Route path="home" element={<Home />} />
           <Route path="login" element={<Login />} />
+          <Route path="auth-success" element={<AuthSuccess />} />
           <Route path="register" element={<Register />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="verify-code" element={<VerifyCode />} />
