@@ -79,6 +79,7 @@
 }
 
 .site-header__actions a,
+.site-header__logout,
 .site-header__link {
   color: #242a2d;
   font-size: 0.72rem;
@@ -88,18 +89,27 @@
   transition: color 0.15s ease;
 }
 
+.site-header__logout {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
 .site-header__link.is-active {
   color: #192126;
   font-weight: 700;
 }
 
 .site-header__actions a:hover,
+.site-header__logout:hover,
 .site-header__link:hover {
   color: #ed3e29;
 }
 
 .site-header__brand:focus-visible,
 .site-header__actions a:focus-visible,
+.site-header__logout:focus-visible,
 .site-header__link:focus-visible {
   outline: 2px solid #ed3e29;
   outline-offset: 3px;
@@ -231,7 +241,8 @@
     gap: 10px;
   }
 
-  .site-header__actions a {
+  .site-header__actions a,
+  .site-header__logout {
     font-size: 0.65rem;
   }
 

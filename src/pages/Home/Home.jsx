@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useCart } from '../../context/CartContext.jsx'
 import loginImage from '../../assets/images/login_logo.jpg'
 import supraImage from '../../assets/images/07a9431e8b005f2559ec35d4678f0e2a0f2c4b73.png'
 import porscheImage from '../../assets/images/183b86ba9b7783d8e8c3cf047ad82b14dc5984fd.png'
@@ -9,42 +11,63 @@ import './Home.css'
 const categories = ['HOT WHEELS', 'MINI GT', 'MATCHBOX', 'TARMAC WORKS']
 
 const arrivals = [
-  { name: 'Supra Turbo Coupe', brand: 'MINI GT', price: '₹1,899', image: supraImage },
-  { name: '911 GT3 RS', brand: 'HOT WHEELS', price: '₹1,299', image: porscheImage },
-  { name: 'Skyline GT-R R34', brand: 'TARMAC WORKS', price: '₹2,499', image: skylineImage },
-  { name: 'Defender 110', brand: 'MATCHBOX', price: '₹999', image: defenderImage },
+  { id: 4, name: 'Supra Turbo Coupe', brand: 'MINI GT', subDetails: 'Mini GT • 1:64 Scale', price: 1899, image: supraImage },
+  { id: 2, name: '911 GT3 RS', brand: 'HOT WHEELS', subDetails: 'Hot Wheels • 1:64 Scale', price: 1299, image: porscheImage },
+  { id: 1, name: 'Skyline GT-R R34', brand: 'TARMAC WORKS', subDetails: 'Tarmac Works • 1:64 Scale', price: 2499, image: skylineImage },
+  { id: 3, name: 'Defender 110', brand: 'MATCHBOX', subDetails: 'Matchbox • 1:64 Scale', price: 999, image: defenderImage },
 ]
 
 const favorites = [
-  { name: 'Skyline GT-R R34', brand: 'TARMAC WORKS', price: '₹2,499', image: skylineImage },
-  { name: 'Defender 110', brand: 'MATCHBOX', price: '₹999', image: defenderImage },
-  { name: 'Supra Turbo Coupe', brand: 'MINI GT', price: '₹1,899', image: supraImage },
-  { name: '911 GT3 RS', brand: 'HOT WHEELS', price: '₹1,299', image: porscheImage },
+  { id: 1, name: 'Skyline GT-R R34', brand: 'TARMAC WORKS', subDetails: 'Tarmac Works • 1:64 Scale', price: 2499, image: skylineImage },
+  { id: 3, name: 'Defender 110', brand: 'MATCHBOX', subDetails: 'Matchbox • 1:64 Scale', price: 999, image: defenderImage },
+  { id: 4, name: 'Supra Turbo Coupe', brand: 'MINI GT', subDetails: 'Mini GT • 1:64 Scale', price: 1899, image: supraImage },
+  { id: 2, name: '911 GT3 RS', brand: 'HOT WHEELS', subDetails: 'Hot Wheels • 1:64 Scale', price: 1299, image: porscheImage },
 ]
 
 function ProductGrid({ products }) {
+  const { addToCart } = useCart()
+  const [addedIds, setAddedIds] = useState({})
+
+  function handleAddToCart(product) {
+    addToCart(product, 1)
+    setAddedIds((prev) => ({ ...prev, [product.id]: true }))
+    setTimeout(() => {
+      setAddedIds((prev) => ({ ...prev, [product.id]: false }))
+    }, 1200)
+  }
+
   return (
     <div className="product-grid">
-      {products.map((product, index) => (
-        <article className="product-card" key={product.name}>
-          <Link className="product-card__image" to={`/product_details/${(index % 4) + 1}`} aria-label={`View ${product.name}`}>
-            <img
-              src={product.image || loginImage}
-              alt={product.name}
-              style={{ objectPosition: product.position ? `${product.position} center` : 'center' }}
-            />
-            {index === 0 && <span className="product-card__badge">NEW DROP</span>}
-          </Link>
-          <div className="product-card__info">
-            <div>
-              <span className="product-card__brand">{product.brand}</span>
-              <h3><Link to={`/product_details/${(index % 4) + 1}`}>{product.name}</Link></h3>
-              <strong>{product.price}</strong>
+      {products.map((product, index) => {
+        const isAdded = Boolean(addedIds[product.id])
+        return (
+          <article className="product-card" key={`${product.id}-${product.name}`}>
+            <Link className="product-card__image" to={`/product_details/${product.id}`} aria-label={`View ${product.name}`}>
+              <img
+                src={product.image || loginImage}
+                alt={product.name}
+                style={{ objectPosition: product.position ? `${product.position} center` : 'center' }}
+              />
+              {index === 0 && <span className="product-card__badge">NEW DROP</span>}
+            </Link>
+            <div className="product-card__info">
+              <div>
+                <span className="product-card__brand">{product.brand}</span>
+                <h3><Link to={`/product_details/${product.id}`}>{product.name}</Link></h3>
+                <strong>₹{product.price.toLocaleString('en-IN')}</strong>
+              </div>
+              <button
+                type="button"
+                className={isAdded ? 'is-added' : ''}
+                onClick={() => handleAddToCart(product)}
+                aria-label={`Add ${product.name} to bag`}
+              >
+                {isAdded ? '✓' : '+'}
+              </button>
             </div>
-            <button type="button" aria-label={`Add ${product.name} to bag`}>+</button>
-          </div>
-        </article>
-      ))}
+          </article>
+        )
+      })}
     </div>
   )
 }

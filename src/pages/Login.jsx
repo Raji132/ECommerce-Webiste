@@ -5,17 +5,19 @@ import { Link, useNavigate } from 'react-router-dom'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateEmailPassword } from '../utils/authForm.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { authApi } from '../services/service.js'
 
 function Login() {
   const navigate = useNavigate()
   const { login } = useAuth()
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
-    const email = formData.get('email')
-    const password = formData.get('password')
+    const email = String(formData.get('email') || '').trim()
+    const password = String(formData.get('password') || '')
 
     const validationError = validateEmailPassword({
       email,
@@ -28,8 +30,17 @@ function Login() {
     }
 
     setError('')
-    login({ email })
-    navigate('/home')
+    setIsSubmitting(true)
+
+    try {
+      const result = await authApi.login({ email, password })
+      login(result)
+      navigate('/home')
+    } catch (err) {
+      setError(getAuthFormError(err))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -63,7 +74,9 @@ function Login() {
               </div>
 
               <FormError message={error} />
-              <button className="login-submit" type="submit">Sign in</button>
+              <button className="login-submit" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Signing in...' : 'Sign in'}
+              </button>
             </form>
 
             <p className="login-signup">New here? <Link to="/register">Create an account</Link></p>

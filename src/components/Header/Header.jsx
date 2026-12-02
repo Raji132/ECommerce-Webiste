@@ -9,7 +9,7 @@ function Header() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { isLoggedIn } = useAuth()
+  const { isLoggedIn, logout } = useAuth()
   const { wishlistCount } = useWishlist()
   const { cartCount } = useCart()
 
@@ -51,6 +51,11 @@ function Header() {
   ].includes(pathname)
 
   const isAccountActive = pathname.startsWith('/my-account')
+
+  function handleLogout() {
+    logout()
+    navigate('/login')
+  }
 
   return (
     <header className="site-header site-header--store">
@@ -97,6 +102,13 @@ function Header() {
                 <Link to="/cart" className={pathname === '/cart' || pathname === '/bag' ? 'is-active' : ''}>
                   Bag ({cartCount})
                 </Link>
+                <button
+                  type="button"
+                  className="site-header__logout"
+                  onClick={handleLogout}
+                >
+                  Logout
+                </button>
               </>
             ) : (
               <Link to="/login">Account</Link>
