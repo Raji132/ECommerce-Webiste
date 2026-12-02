@@ -3,21 +3,34 @@ import { useState } from 'react'
 import loginImage from '../assets/images/login_logo.jpg'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateEmail } from '../utils/authForm.js'
+import { authApi } from '../services/service.js'
 import './Login.css'
 
 function ForgotPassword() {
   const navigate = useNavigate()
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    const email = new FormData(event.currentTarget).get('email')
+    const email = String(new FormData(event.currentTarget).get('email') || '').trim()
     const validationError = validateEmail(email)
     if (validationError) {
       setError(getAuthFormError(validationError))
       return
     }
-    navigate(`/verify-code?email=${encodeURIComponent(email)}`)
+
+    setError('')
+    setIsSubmitting(true)
+
+    try {
+      await authApi.forgotPassword({ email })
+      navigate(`/verify-code?email=${encodeURIComponent(email)}`)
+    } catch (err) {
+      setError(getAuthFormError(err))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -39,7 +52,9 @@ function ForgotPassword() {
               <label htmlFor="recovery-email">Email address</label>
               <input id="recovery-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
               <FormError message={error} />
-              <button className="login-submit" type="submit">Send verification code</button>
+              <button className="login-submit" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Sending code...' : 'Send verification code'}
+              </button>
             </form>
 
             <Link className="auth-back-link" to="/login">← Back to sign in</Link>

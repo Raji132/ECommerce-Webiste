@@ -1,26 +1,58 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import loginImage from '../assets/images/login_logo.jpg'
 import FormError from '../components/common/FormError.jsx'
+import Modal from '../components/common/Modal.jsx'
 import { getAuthFormError, validatePasswordReset } from '../utils/authForm.js'
+import { authApi } from '../services/service.js'
 import './Login.css'
 
 function ResetPassword() {
-  const [message, setMessage] = useState('')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const resetToken = location.state?.resetToken || ''
+  const [error, setError] = useState('')
+  const [popupError, setPopupError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
-    const password = formData.get('password')
-    const confirmPassword = formData.get('confirmPassword')
+    const password = String(formData.get('password') || '')
+    const confirmPassword = String(formData.get('confirmPassword') || '')
 
-    const validationError = validatePasswordReset({ password, confirmPassword })
-    if (validationError) {
-      setMessage(getAuthFormError(validationError))
+    if (!resetToken) {
+      setError('Reset session expired. Please request a new verification code.')
       return
     }
 
-    setMessage('Password reset is ready to connect to the account service.')
+    const validationError = validatePasswordReset({ password, confirmPassword })
+    if (validationError) {
+      setError(getAuthFormError(validationError))
+      return
+    }
+
+    setError('')
+    setPopupError('')
+    setIsSubmitting(true)
+
+    try {
+      await authApi.resetPassword({ resetToken, password })
+      setSuccess('Password updated! Redirecting to sign in...')
+      setTimeout(() => navigate('/login'), 1200)
+    } catch (err) {
+      const msg = getAuthFormError(err)
+      setError(msg)
+      if (
+        msg.toLowerCase().includes('old password') ||
+        msg.toLowerCase().includes('same')
+      ) {
+        setPopupError(msg)
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -45,14 +77,39 @@ function ResetPassword() {
               <label htmlFor="confirm-password">Confirm password</label>
               <input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength="8" required />
 
-              <button className="login-submit" type="submit">Reset password</button>
-              <FormError message={message} />
+              <button className="login-submit" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Resetting password...' : 'Reset password'}
+              </button>
+              <FormError message={error} />
+              {success && (
+                <p role="status" style={{ color: '#198038', fontSize: '0.8rem', fontWeight: 600, marginTop: '10px' }}>
+                  {success}
+                </p>
+              )}
             </form>
 
             <Link className="auth-back-link" to="/login">← Back to sign in</Link>
           </div>
         </div>
       </section>
+
+      <Modal
+        isOpen={Boolean(popupError)}
+        title="Choose a different password"
+        onClose={() => setPopupError('')}
+      >
+        <p style={{ margin: '0 0 18px', fontSize: '0.9rem', color: '#4b5256', lineHeight: 1.5 }}>
+          {popupError}
+        </p>
+        <button
+          type="button"
+          className="login-submit"
+          style={{ width: '100%' }}
+          onClick={() => setPopupError('')}
+        >
+          Okay, got it
+        </button>
+      </Modal>
     </main>
   )
 }

@@ -1,21 +1,52 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import loginImage from '../assets/images/login_logo.jpg'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateRegistration } from '../utils/authForm.js'
+import { useAuth } from '../hooks/useAuth.js'
+import { authApi } from '../services/service.js'
 import './Login.css'
 
 function Register() {
+  const navigate = useNavigate()
+  const { login } = useAuth()
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const name = String(form.get('name') || '').trim()
+    const email = String(form.get('email') || '').trim()
+    const phone = String(form.get('phone') || '').trim()
+    const password = String(form.get('password') || '')
+    const consent = form.get('consent')
+
     const validationError = validateRegistration({
-      name: form.get('name'), email: form.get('email'), phone: form.get('phone'),
-      password: form.get('password'), consent: form.get('consent'),
+      name,
+      email,
+      phone,
+      password,
+      consent,
     })
-    setError(getAuthFormError(validationError || 'Registration is not connected yet.'))
+
+    if (validationError) {
+      setError(getAuthFormError(validationError))
+      return
+    }
+
+    setError('')
+    setIsSubmitting(true)
+
+    try {
+      const result = await authApi.register({ name, email, phone, password })
+      login(result)
+      navigate('/home')
+    } catch (err) {
+      setError(getAuthFormError(err))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -41,7 +72,7 @@ function Register() {
               <input id="register-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
 
               <label htmlFor="register-phone">Phone number</label>
-              <input id="register-phone" name="phone" type="tel" placeholder="+1 (555) 000-0000" autoComplete="tel" required />
+              <input id="register-phone" name="phone" type="tel" placeholder="9876543210" autoComplete="tel" required />
 
               <label htmlFor="register-password">Password</label>
               <input id="register-password" name="password" type="password" placeholder="Create a password" autoComplete="new-password" minLength="8" required />
@@ -51,7 +82,9 @@ function Register() {
                 <span>I agree to the <a href="#terms">terms</a> and <a href="#privacy">privacy policy</a>.</span>
               </label>
 
-              <button className="login-submit" type="submit">Create account</button>
+              <button className="login-submit" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Creating account...' : 'Create account'}
+              </button>
               <FormError message={error} />
             </form>
 

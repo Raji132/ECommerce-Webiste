@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import loginImage from '../assets/images/login_logo.jpg'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateVerificationCode } from '../utils/authForm.js'
+import { authApi } from '../services/service.js'
 import './Login.css'
 
 function VerifyCode() {
@@ -12,6 +13,7 @@ function VerifyCode() {
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
   const [secondsLeft, setSecondsLeft] = useState(30)
   const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const inputRefs = useRef([])
 
   useEffect(() => {
@@ -48,22 +50,39 @@ function VerifyCode() {
     inputRefs.current[Math.min(pasted.length, 5)]?.focus()
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const validationError = validateVerificationCode(digits)
     if (validationError) {
       setError(getAuthFormError(validationError))
       return
     }
+
     setError('')
-    navigate(`/reset-password?email=${encodeURIComponent(email)}`)
+    setIsSubmitting(true)
+
+    try {
+      const result = await authApi.verifyOtp({ email, otp: digits.join('') })
+      navigate(`/reset-password?email=${encodeURIComponent(email)}`, {
+        state: { email, resetToken: result.resetToken },
+      })
+    } catch (err) {
+      setError(getAuthFormError(err))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
-  function resendCode() {
-    if (secondsLeft === 0) {
+  async function resendCode() {
+    if (secondsLeft !== 0) return
+    setError('')
+    try {
+      await authApi.forgotPassword({ email })
       setDigits(['', '', '', '', '', ''])
       setSecondsLeft(30)
       inputRefs.current[0]?.focus()
+    } catch (err) {
+      setError(getAuthFormError(err))
     }
   }
 
@@ -82,7 +101,9 @@ function VerifyCode() {
         <div className="login-panel">
           <div className="login-form-wrap">
             <h2>Check your inbox.</h2>
-            <p className="login-intro">Enter the 6-digit code sent to {email}.</p>
+            <p className="login-intro">
+              Enter the 6-digit code sent to {email}.
+            </p>
 
             <form className="code-form" noValidate onSubmit={handleSubmit}>
               <div
@@ -138,7 +159,9 @@ function VerifyCode() {
                 )}
               </p>
               <FormError message={error} />
-              <button className="login-submit" type="submit">Verify code</button>
+              <button className="login-submit" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Verifying...' : 'Verify code'}
+              </button>
             </form>
 
             <Link className="auth-back-link" to="/login">← Back to sign in</Link>

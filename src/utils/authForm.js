@@ -22,10 +22,16 @@ export function validateEmail(email) {
 }
 
 export function validateRegistration({ name, email, phone, password, consent }) {
-  if (!String(name || '').trim()) return 'Enter your full name.'
+  if (!String(name || '').trim() || String(name || '').trim().length < 2) {
+    return 'Enter your full name.'
+  }
   const emailError = validateEmail(email)
   if (emailError) return emailError
-  if (!String(phone || '').trim()) return 'Enter your phone number.'
+  const phoneDigits = String(phone || '').replace(/\D/g, '')
+  if (!phoneDigits) return 'Enter your phone number.'
+  if (!/^[0-9]{10,15}$/.test(phoneDigits)) {
+    return 'Enter a valid 10 to 15 digit phone number.'
+  }
   if (!password) return 'Enter a password.'
   if (String(password).length < 8) return 'Use at least 8 characters for your password.'
   if (!consent) return 'Please agree to the terms and privacy policy.'

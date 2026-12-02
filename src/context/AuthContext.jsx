@@ -1,16 +1,28 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { authApi } from '../services/service.js'
 
 const AuthContext = createContext(null)
 
+function readStoredUser() {
+  try {
+    const saved = localStorage.getItem('apex_user')
+    return saved ? JSON.parse(saved) : null
+  } catch {
+    return null
+  }
+}
+
+function readStoredToken() {
+  try {
+    return localStorage.getItem('apex_token') || ''
+  } catch {
+    return ''
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('apex_user')
-      return saved ? JSON.parse(saved) : null
-    } catch {
-      return null
-    }
-  })
+  const [user, setUser] = useState(readStoredUser)
+  const [token, setToken] = useState(readStoredToken)
 
   useEffect(() => {
     try {
@@ -24,33 +36,79 @@ export function AuthProvider({ children }) {
     }
   }, [user])
 
-  const login = (userData) => {
-    const formattedUser = {
-      email: userData.email,
-      name: userData.name || (userData.email ? userData.email.split('@')[0] : 'Collector'),
-    }
-    setUser(formattedUser)
+  useEffect(() => {
     try {
-      localStorage.setItem('apex_user', JSON.stringify(formattedUser))
+      if (token) {
+        localStorage.setItem('apex_token', token)
+      } else {
+        localStorage.removeItem('apex_token')
+      }
     } catch {
-      // Storage error
+      // Ignore storage errors
     }
-    return formattedUser
-  }
+  }, [token])
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null)
+    setToken('')
     try {
       localStorage.removeItem('apex_user')
+      localStorage.removeItem('apex_token')
     } catch {
       // Storage error
     }
-  }
+  }, [])
 
-  const isLoggedIn = Boolean(user)
+  // Refresh session profile when token exists
+  useEffect(() => {
+    if (!token) return undefined
+    let active = true
+
+    authApi
+      .getMe(token)
+      .then((profile) => {
+        if (active && profile) {
+          setUser(profile)
+        }
+      })
+      .catch((err) => {
+        if (active && err.status === 401) {
+          logout()
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [token, logout])
+
+  const login = useCallback((authData) => {
+    if (authData?.user && authData?.token) {
+      setUser(authData.user)
+      setToken(authData.token)
+      return authData.user
+    }
+
+    const formattedUser = {
+      email: authData?.email,
+      name:
+        authData?.name ||
+        (authData?.email ? authData.email.split('@')[0] : 'Collector'),
+    }
+    setUser(formattedUser)
+    return formattedUser
+  }, [])
+
+  const updateUser = useCallback((updatedUser) => {
+    setUser((prev) => ({ ...(prev || {}), ...updatedUser }))
+  }, [])
+
+  const isLoggedIn = Boolean(user && token)
 
   return (
-    <AuthContext.Provider value={{ user, isLoggedIn, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, isLoggedIn, login, updateUser, logout }}
+    >
       {children}
     </AuthContext.Provider>
   )
