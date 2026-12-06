@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import Loader from '../components/common/Loader.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import { authApi } from '../services/service.js'
+import { getErrorMessage } from '../utils/errorHandler.js'
 
 function AuthSuccess() {
   const [searchParams] = useSearchParams()
@@ -30,7 +31,7 @@ function AuthSuccess() {
       })
       .catch((err) => {
         if (!active) return
-        const msg = err?.message || 'Could not complete Google sign-in.'
+        const msg = getErrorMessage(err, 'Could not complete Google sign-in.')
         navigate(`/login?error=${encodeURIComponent(msg)}`, { replace: true })
       })
 

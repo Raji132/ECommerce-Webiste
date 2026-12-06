@@ -1,17 +1,23 @@
 import './Login.css'
-import loginImage from '../assets/images/login_logo.jpg'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import AuthVisual from '../components/common/AuthVisual.jsx'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateEmailPassword } from '../utils/authForm.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { useStoreConfig } from '../hooks/useStoreConfig.js'
 import { authApi, getGoogleAuthUrl } from '../services/service.js'
 
 function Login() {
+  const location = useLocation()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { login } = useAuth()
-  const [error, setError] = useState(() => searchParams.get('error') || '')
+  const { shopName } = useStoreConfig()
+  const [error, setError] = useState(() => {
+    const queryError = searchParams.get('error')
+    return queryError ? getAuthFormError(queryError) : ''
+  })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -42,7 +48,11 @@ function Login() {
     try {
       const result = await authApi.login({ email, password })
       login(result)
-      navigate('/home')
+      const from = location.state?.from
+      const redirectTo = from
+        ? `${from.pathname}${from.search || ''}${from.hash || ''}`
+        : '/home'
+      navigate(redirectTo, { replace: true })
     } catch (err) {
       setError(getAuthFormError(err))
     } finally {
@@ -58,17 +68,12 @@ function Login() {
   return (
     <main className="login-page">
       <section className="login-main" aria-label="Sign in">
-        <div className="login-visual" style={{ backgroundImage: `url(${loginImage})` }}>
-          <div className="login-visual__copy">
-            <h1>A small car.<br />A big obsession.</h1>
-            <p>WELCOME TO THE COLLECTOR’S GARAGE</p>
-          </div>
-        </div>
+        <AuthVisual />
 
         <div className="login-panel">
           <div className="login-form-wrap">
             <h2>Welcome back.</h2>
-            <p className="login-intro">Sign in to your collector account.</p>
+            <p className="login-intro">Sign in to your {shopName} account.</p>
 
             <form className="login-form" noValidate onSubmit={handleSubmit}>
               <label htmlFor="login-email">Email address</label>

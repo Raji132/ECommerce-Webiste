@@ -1,9 +1,17 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useStoreConfig } from '../../hooks/useStoreConfig.js'
 import './Footer.css'
 
 function Footer() {
   const { pathname } = useLocation()
+  const { branding, categories, shopName } = useStoreConfig()
   const year = new Date().getFullYear()
+
+  const brandName = branding?.brandName || 'APEX'
+  const brandCaption = branding?.brandCaption || 'STORE'
+  const trustLine = Array.isArray(branding?.trustBadges) && branding.trustBadges.length
+    ? branding.trustBadges.join(' · ')
+    : '100% authentic · Secure checkout · Customer support'
 
   const isMinimalFooter = [
     '/login',
@@ -30,32 +38,47 @@ function Footer() {
       <footer className="site-footer">
         <div className="site-footer__inner">
           <div className="site-footer__brand">
-            <strong>APEX&nbsp; / &nbsp;COLLECTIBLES</strong>
-            <span>© {year} APEX Collectibles. All rights reserved.</span>
+            <strong>{brandName}&nbsp; / &nbsp;{brandCaption}</strong>
+            <span>© {year} {shopName}. All rights reserved.</span>
           </div>
           <div className="site-footer__details">
-            <p>100% authentic · Secure checkout · Collector-first support</p>
+            <p>{trustLine}</p>
           </div>
         </div>
       </footer>
     )
   }
 
+  const exploreCategories = categories.slice(0, 3)
+
   return (
     <footer className="site-footer site-footer--home">
       <div className="site-footer__inner">
         <div className="site-footer__brand">
-          <strong className="home-footer__logo">APEX</strong>
-          <span className="home-footer__tagline">Small scale. Endless obsession.</span>
-          <span>Curated diecast. Authentic brands. Collector-first.</span>
+          <strong className="home-footer__logo">{brandName}</strong>
+          <span className="home-footer__tagline">{branding?.tagline}</span>
+          <span>{branding?.subTagline}</span>
         </div>
 
         <div className="home-footer-columns">
           <section>
             <h2>EXPLORE</h2>
-            <Link to="/product_listing">New arrivals</Link>
-            <Link to="/product_listing">Bestsellers</Link>
-            <Link to="/product_listing">Premium collections</Link>
+            {exploreCategories.length > 0 ? (
+              exploreCategories.map((cat) => (
+                <Link
+                  key={cat.slug}
+                  to={`/product_listing?category=${encodeURIComponent(cat.slug)}`}
+                >
+                  {cat.name}
+                </Link>
+              ))
+            ) : (
+              <>
+                <Link to="/product_listing">Shop all</Link>
+                <Link to="/product_listing">New arrivals</Link>
+                <Link to="/product_listing">Best sellers</Link>
+              </>
+            )}
           </section>
           <section>
             <h2>HELP</h2>
@@ -65,7 +88,7 @@ function Footer() {
           </section>
           <section>
             <h2>STAY IN THE LOOP</h2>
-            <p>New drops. No noise.<br />Your email address.</p>
+            <p>New updates &amp; offers.<br />Your email address.</p>
             <form className="home-footer__subscribe" onSubmit={(event) => event.preventDefault()}>
               <label className="visually-hidden" htmlFor="footer-email">Your email address</label>
               <input id="footer-email" type="email" placeholder="Your email address" required />
@@ -75,7 +98,7 @@ function Footer() {
         </div>
 
         <div className="home-footer__bottom">
-          <span>© {year} APEX Collectibles</span>
+          <span>© {year} {shopName}</span>
           <i aria-hidden="true">·</i>
           <Link to="/home">Privacy policy</Link>
           <i aria-hidden="true">·</i>

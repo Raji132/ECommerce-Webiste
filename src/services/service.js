@@ -1,6 +1,36 @@
+import {
+  ApiError,
+  getHttpErrorMessage,
+  normalizeApiError,
+} from '../utils/errorHandler.js'
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
 const DEFAULT_TENANT_CODE = import.meta.env.VITE_TENANT_CODE || 'default'
+
+export function resolveActiveTenantCode(explicitTenantCode) {
+  if (explicitTenantCode) return explicitTenantCode
+
+  if (typeof window !== 'undefined') {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const urlTenant = params.get('tenant')
+      if (urlTenant && urlTenant.trim()) {
+        const clean = urlTenant.trim().toLowerCase()
+        window.sessionStorage.setItem('apex_tenant_code', clean)
+        return clean
+      }
+      const storedTenant = window.sessionStorage.getItem('apex_tenant_code')
+      if (storedTenant && storedTenant.trim()) {
+        return storedTenant.trim().toLowerCase()
+      }
+    } catch {
+      // Ignore storage/URL access errors
+    }
+  }
+
+  return DEFAULT_TENANT_CODE
+}
 
 export function getAuthToken() {
   try {
@@ -11,29 +41,36 @@ export function getAuthToken() {
 }
 
 export function getGoogleAuthUrl(tenantCode) {
-  const code = tenantCode || DEFAULT_TENANT_CODE
+  const code = resolveActiveTenantCode(tenantCode)
   return `${API_BASE_URL}/auth/google?tenant=${encodeURIComponent(code)}`
 }
 
 export async function apiRequest(
   endpoint,
-  { method = 'GET', body, token, tenantCode } = {}
+  { method = 'GET', body, token, tenantCode, signal } = {}
 ) {
   const authToken = token !== undefined ? token : getAuthToken()
+  const activeTenant = resolveActiveTenantCode(tenantCode)
   const headers = {
     'Content-Type': 'application/json',
-    'x-tenant-code': tenantCode || DEFAULT_TENANT_CODE,
+    'x-tenant-code': activeTenant,
   }
 
   if (authToken) {
     headers.Authorization = `Bearer ${authToken}`
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    method,
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  })
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method,
+      headers,
+      signal,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    })
+  } catch (err) {
+    throw normalizeApiError(err)
+  }
 
   const payload = await response.json().catch(() => null)
 
@@ -41,11 +78,13 @@ export async function apiRequest(
     const errorMessage =
       payload?.message ||
       (Array.isArray(payload?.errors) && payload.errors[0]) ||
-      `Request failed (${response.status})`
-    const error = new Error(errorMessage)
-    error.status = response.status
-    error.data = payload
-    throw error
+      payload?.error ||
+      getHttpErrorMessage(response.status)
+
+    throw new ApiError(errorMessage, {
+      status: response.status,
+      data: payload,
+    })
   }
 
   return payload?.data ?? payload
@@ -81,5 +120,32 @@ export const userApi = {
   },
   updateProfile(data) {
     return apiRequest('/user/profile', { method: 'PUT', body: data })
+  },
+}
+
+export const storeApi = {
+  getConfig() {
+    return apiRequest('/store/config', { method: 'GET' })
+  },
+}
+
+export const catalogApi = {
+  getCategories() {
+    return apiRequest('/categories', { method: 'GET' })
+  },
+  getProducts(params = {}) {
+    const searchParams = new URLSearchParams()
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && String(value).trim() !== '') {
+        searchParams.set(key, String(value))
+      }
+    })
+    const qs = searchParams.toString()
+    return apiRequest(`/products${qs ? `?${qs}` : ''}`, { method: 'GET' })
+  },
+  getProductById(idOrSlug) {
+    return apiRequest(`/products/${encodeURIComponent(idOrSlug)}`, {
+      method: 'GET',
+    })
   },
 }

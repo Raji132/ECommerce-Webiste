@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import loginImage from '../assets/images/login_logo.jpg'
+import AuthVisual from '../components/common/AuthVisual.jsx'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateVerificationCode } from '../utils/authForm.js'
 import { authApi } from '../services/service.js'
@@ -91,12 +91,7 @@ function VerifyCode() {
   return (
     <main className="login-page">
       <section className="login-main" aria-label="Verify your email">
-        <div className="login-visual" style={{ backgroundImage: `url(${loginImage})` }}>
-          <div className="login-visual__copy">
-            <h1>A small car.<br />A big obsession.</h1>
-            <p>WELCOME TO THE COLLECTOR&apos;S GARAGE</p>
-          </div>
-        </div>
+        <AuthVisual />
 
         <div className="login-panel">
           <div className="login-form-wrap">

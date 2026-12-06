@@ -2,126 +2,11 @@ import { useState, useMemo, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useWishlist } from '../../context/WishlistContext.jsx'
 import { useCart } from '../../context/CartContext.jsx'
-import supraImage from '../../assets/images/07a9431e8b005f2559ec35d4678f0e2a0f2c4b73.png'
-import porscheImage from '../../assets/images/183b86ba9b7783d8e8c3cf047ad82b14dc5984fd.png'
-import skylineImage from '../../assets/images/9062b76dc21645cb357456380dbf236aa64f9583.jpg'
-import defenderImage from '../../assets/images/cd63661889dad3d8cbd1714ec55b6ec7a12450ca.png'
+import { useStoreConfig } from '../../hooks/useStoreConfig.js'
+import { catalogApi } from '../../services/service.js'
+import { getErrorMessage } from '../../utils/errorHandler.js'
+import { normalizeCatalogProduct } from '../../utils/productCatalog.js'
 import './SearchResults.css'
-
-const FULL_CATALOG = [
-  {
-    id: 1,
-    name: 'Nissan GT-R R34',
-    brand: 'Mini GT',
-    brandTag: 'MINI GT / 1:64 SCALE',
-    scale: '1:64',
-    category: 'Diecast cars',
-    rating: '4.8',
-    reviews: '124',
-    inStock: true,
-    price: 1299,
-    image: skylineImage,
-    keywords: 'nissan skyline gt-r r34 jdm japanese sports coupe blue bayside',
-  },
-  {
-    id: 4,
-    name: 'Toyota Supra MK4',
-    brand: 'Mini GT',
-    brandTag: 'MINI GT / 1:64 SCALE',
-    scale: '1:64',
-    category: 'Diecast cars',
-    rating: '4.8',
-    reviews: '124',
-    inStock: true,
-    price: 1199,
-    image: supraImage,
-    keywords: 'toyota toyo supra mk4 jdm japanese sports coupe white turbo',
-  },
-  {
-    id: 2,
-    name: 'Porsche 911 GT3 RS',
-    brand: 'Hot Wheels',
-    brandTag: 'HOT WHEELS / 1:64 SCALE',
-    scale: '1:64',
-    category: 'Diecast cars',
-    rating: '4.8',
-    reviews: '98',
-    inStock: true,
-    price: 899,
-    image: porscheImage,
-    keywords: 'porsche 911 gt3 rs german track supercar orange weissach hot wheels',
-  },
-  {
-    id: 3,
-    name: 'Land Rover Defender',
-    brand: 'Matchbox',
-    brandTag: 'MATCHBOX / 1:64 SCALE',
-    scale: '1:64',
-    category: 'Diecast cars',
-    rating: '4.8',
-    reviews: '82',
-    inStock: true,
-    price: 649,
-    image: defenderImage,
-    keywords: 'land rover defender 110 suv 4x4 offroad green matchbox',
-  },
-  {
-    id: 5,
-    name: 'Nissan GT-R R34 V-Spec',
-    brand: 'Mini GT',
-    brandTag: 'MINI GT / 1:64 SCALE',
-    scale: '1:64',
-    category: 'Diecast cars',
-    rating: '4.9',
-    reviews: '142',
-    inStock: true,
-    price: 1299,
-    image: skylineImage,
-    keywords: 'nissan skyline gt-r r34 v-spec jdm japanese sports blue',
-  },
-  {
-    id: 8,
-    name: 'Toyota Supra MK4 Turbo',
-    brand: 'Mini GT',
-    brandTag: 'MINI GT / 1:64 SCALE',
-    scale: '1:64',
-    category: 'Diecast cars',
-    rating: '4.9',
-    reviews: '156',
-    inStock: true,
-    price: 1199,
-    image: supraImage,
-    keywords: 'toyota toyo supra mk4 turbo twin turbo jdm white coupe',
-  },
-  {
-    id: 6,
-    name: 'Porsche 911 GT3 RS Weissach',
-    brand: 'Hot Wheels',
-    brandTag: 'HOT WHEELS / 1:64 SCALE',
-    scale: '1:64',
-    category: 'Diecast cars',
-    rating: '4.8',
-    reviews: '110',
-    inStock: true,
-    price: 899,
-    image: porscheImage,
-    keywords: 'porsche 911 gt3 rs weissach hot wheels orange track car',
-  },
-  {
-    id: 7,
-    name: 'Land Rover Defender 110',
-    brand: 'Matchbox',
-    brandTag: 'MATCHBOX / 1:64 SCALE',
-    scale: '1:64',
-    category: 'Diecast cars',
-    rating: '4.7',
-    reviews: '64',
-    inStock: true,
-    price: 649,
-    image: defenderImage,
-    keywords: 'land rover defender 110 4x4 offroad green matchbox adventure',
-  },
-]
 
 const ITEMS_PER_PAGE = 8
 
@@ -129,19 +14,71 @@ function SearchResults() {
   const [searchParams] = useSearchParams()
   const { isWishlisted, toggleWishlist } = useWishlist()
   const { addToCart } = useCart()
-  const rawQuery = searchParams.get('q') || searchParams.get('search') || ''
-  const searchQuery = rawQuery.trim()
-  const hasQuery = searchQuery.length > 0
+  const { brands, categories, productAttributeSchema, industry } = useStoreConfig()
 
+  const searchQuery = (searchParams.get('q') || searchParams.get('search') || '').trim()
+
+  const [fetchState, setFetchState] = useState({
+    loadedKey: null,
+    products: [],
+    error: '',
+  })
+  const [prevQuery, setPrevQuery] = useState(searchQuery)
   const [selectedBrands, setSelectedBrands] = useState([])
   const [selectedCategories, setSelectedCategories] = useState([])
-  const [selectedScales, setSelectedScales] = useState([])
+  const [selectedAttributes, setSelectedAttributes] = useState({})
   const [inStockOnly, setInStockOnly] = useState(false)
   const [maxPrice, setMaxPrice] = useState(4999)
   const [sortBy, setSortBy] = useState('featured')
   const [addedItems, setAddedItems] = useState({})
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
+
+  if (searchQuery !== prevQuery) {
+    setPrevQuery(searchQuery)
+    setCurrentPage(1)
+  }
+
+  const requestKey = `${searchQuery}::${industry}`
+  const loading = fetchState.loadedKey !== requestKey
+  const products = fetchState.products
+  const error = fetchState.error
+
+  useEffect(() => {
+    let active = true
+
+    catalogApi
+      .getProducts({ q: searchQuery, limit: 100 })
+      .then((res) => {
+        if (!active) return
+        const items = Array.isArray(res?.items) ? res.items : []
+        setFetchState({
+          loadedKey: requestKey,
+          products: items.map((item) => normalizeCatalogProduct(item, industry)),
+          error: '',
+        })
+      })
+      .catch((err) => {
+        if (!active) return
+        setFetchState({
+          loadedKey: requestKey,
+          products: [],
+          error: getErrorMessage(err, 'Unable to search products right now.'),
+        })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [searchQuery, industry, requestKey])
+
+  const filterableAttributes = useMemo(
+    () =>
+      (productAttributeSchema || []).filter(
+        (attr) => attr.filterable && (attr.type === 'boolean' || Array.isArray(attr.options))
+      ),
+    [productAttributeSchema]
+  )
 
   const handleBrandChange = (brand) => {
     setSelectedBrands((prev) =>
@@ -150,24 +87,30 @@ function SearchResults() {
     setCurrentPage(1)
   }
 
-  const handleCategoryChange = (category) => {
+  const handleCategoryChange = (categorySlug) => {
     setSelectedCategories((prev) =>
-      prev.includes(category) ? prev.filter((c) => c !== category) : [...prev, category]
+      prev.includes(categorySlug)
+        ? prev.filter((c) => c !== categorySlug)
+        : [...prev, categorySlug]
     )
     setCurrentPage(1)
   }
 
-  const handleScaleChange = (scale) => {
-    setSelectedScales((prev) =>
-      prev.includes(scale) ? prev.filter((s) => s !== scale) : [...prev, scale]
-    )
+  const handleAttributeChange = (key, value) => {
+    setSelectedAttributes((prev) => {
+      const current = prev[key] || []
+      const next = current.includes(value)
+        ? current.filter((v) => v !== value)
+        : [...current, value]
+      return { ...prev, [key]: next }
+    })
     setCurrentPage(1)
   }
 
   const handleResetFilters = () => {
     setSelectedBrands([])
     setSelectedCategories([])
-    setSelectedScales([])
+    setSelectedAttributes({})
     setInStockOnly(false)
     setMaxPrice(4999)
     setCurrentPage(1)
@@ -181,30 +124,24 @@ function SearchResults() {
     }, 1200)
   }
 
-  // Filter products based on search query
   const filteredProducts = useMemo(() => {
-    const queryLower = searchQuery.toLowerCase()
-
-    return FULL_CATALOG.filter((product) => {
-      if (hasQuery) {
-        const matchesName = product.name.toLowerCase().includes(queryLower)
-        const matchesBrand = product.brand.toLowerCase().includes(queryLower)
-        const matchesKeywords = product.keywords.toLowerCase().includes(queryLower)
-        const matchesTag = product.brandTag.toLowerCase().includes(queryLower)
-
-        if (!matchesName && !matchesBrand && !matchesKeywords && !matchesTag) {
-          return false
-        }
-      }
-
+    return products.filter((product) => {
       if (selectedBrands.length > 0 && !selectedBrands.includes(product.brand)) {
         return false
       }
-      if (selectedCategories.length > 0 && !selectedCategories.includes(product.category)) {
+      if (
+        selectedCategories.length > 0 &&
+        !selectedCategories.includes(product.categorySlug) &&
+        !selectedCategories.includes(product.category)
+      ) {
         return false
       }
-      if (selectedScales.length > 0 && !selectedScales.includes(product.scale)) {
-        return false
+      for (const [attrKey, values] of Object.entries(selectedAttributes)) {
+        if (values && values.length > 0) {
+          const rawVal = product.attributes?.[attrKey]
+          if (rawVal === undefined || rawVal === null) return false
+          if (!values.includes(String(rawVal))) return false
+        }
       }
       if (inStockOnly && !product.inStock) {
         return false
@@ -214,7 +151,14 @@ function SearchResults() {
       }
       return true
     })
-  }, [hasQuery, searchQuery, selectedBrands, selectedCategories, selectedScales, inStockOnly, maxPrice])
+  }, [
+    products,
+    selectedBrands,
+    selectedCategories,
+    selectedAttributes,
+    inStockOnly,
+    maxPrice,
+  ])
 
   const sortedProducts = useMemo(() => {
     return [...filteredProducts].sort((a, b) => {
@@ -225,73 +169,52 @@ function SearchResults() {
     })
   }, [filteredProducts, sortBy])
 
-  // Real dynamic total pages
   const totalPages = Math.max(1, Math.ceil(sortedProducts.length / ITEMS_PER_PAGE))
+  const safePage = currentPage > totalPages ? 1 : currentPage
 
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(1)
-    }
-  }, [totalPages, currentPage])
-
-  // Paginated items
   const paginatedProducts = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
+    const startIndex = (safePage - 1) * ITEMS_PER_PAGE
     return sortedProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE)
-  }, [sortedProducts, currentPage])
+  }, [sortedProducts, safePage])
 
-  // Dynamic page numbers: ONLY show pages that exist!
   const pageNumbers = useMemo(() => {
     if (totalPages <= 5) {
       return Array.from({ length: totalPages }, (_, i) => i + 1)
     }
-    if (currentPage <= 3) {
+    if (safePage <= 3) {
       return [1, 2, 3, '...', totalPages]
     }
-    if (currentPage >= totalPages - 2) {
+    if (safePage >= totalPages - 2) {
       return [1, '...', totalPages - 2, totalPages - 1, totalPages]
     }
-    return [1, '...', currentPage, '...', totalPages]
-  }, [totalPages, currentPage])
+    return [1, '...', safePage, '...', totalPages]
+  }, [totalPages, safePage])
 
-  const startIndex = sortedProducts.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1
-  const endIndex = Math.min(currentPage * ITEMS_PER_PAGE, sortedProducts.length)
+  const startIndex =
+    sortedProducts.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1
+  const endIndex = Math.min(safePage * ITEMS_PER_PAGE, sortedProducts.length)
+
+  const hasQuery = searchQuery.length > 0
 
   return (
     <main className="search-page">
       <div className="search-container">
-        {/* Breadcrumb */}
         <nav className="search-breadcrumb" aria-label="Breadcrumb">
           <Link to="/home">Home</Link>
           <span className="search-breadcrumb__divider">/</span>
-          <span className="search-breadcrumb__current">
-            {hasQuery ? 'Search' : 'Shop all'}
-          </span>
+          <span className="search-breadcrumb__current">Search results</span>
         </nav>
 
-        {/* Heading Section */}
         <header className="search-header">
-          {hasQuery ? (
-            <>
-              <h1 className="search-title">Results for &ldquo;{searchQuery}&rdquo;</h1>
-              <p className="search-subtitle">
-                {sortedProducts.length} {sortedProducts.length === 1 ? 'result' : 'results'} &nbsp;•&nbsp;{' '}
-                {sortedProducts.length > 0
-                  ? 'Discover authentic collector castings.'
-                  : 'No matching collectibles found.'}
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 className="search-title">Find your next grail.</h1>
-              <p className="search-subtitle">
-                Diecast icons, handpicked for your collection. {sortedProducts.length} collectibles.
-              </p>
-            </>
-          )}
+          <h1 className="search-title">
+            {hasQuery ? `Results for “${searchQuery}”` : 'All products'}
+          </h1>
+          <p className="search-subtitle">
+            {sortedProducts.length}{' '}
+            {sortedProducts.length === 1 ? 'product' : 'products'} found
+          </p>
         </header>
 
-        {/* Mobile Filter Toggle Bar */}
         <div className="search-mobile-filter-bar">
           <button
             type="button"
@@ -299,7 +222,9 @@ function SearchResults() {
             onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
             aria-expanded={mobileFilterOpen}
           >
-            <span>⚙ Filters {selectedBrands.length > 0 ? `(${selectedBrands.length})` : ''}</span>
+            <span>
+              ⚙ Filters {selectedBrands.length > 0 ? `(${selectedBrands.length})` : ''}
+            </span>
             <span>{mobileFilterOpen ? '▲ Hide' : '▼ Show'}</span>
           </button>
 
@@ -318,12 +243,10 @@ function SearchResults() {
           </div>
         </div>
 
-        {/* Main Grid: Sidebar + Product Cards */}
         <div className="search-layout">
-          {/* Sidebar */}
           <aside
             className={`search-sidebar ${mobileFilterOpen ? 'search-sidebar--open' : ''}`}
-            aria-label="Filter search results"
+            aria-label="Search filters"
           >
             <div className="search-sidebar__header">
               <h2>Filters</h2>
@@ -336,85 +259,53 @@ function SearchResults() {
               </button>
             </div>
 
-            {/* BRANDS */}
-            <div className="search-filter-group">
-              <h3 className="search-filter-group__title">BRANDS</h3>
-              <div className="search-filter-options">
-                <label className="search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedBrands.includes('Mini GT')}
-                    onChange={() => handleBrandChange('Mini GT')}
-                  />
-                  <span className="search-filter-custom-check" />
-                  <span className="search-filter-label">Mini GT</span>
-                </label>
-
-                <label className="search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedBrands.includes('Hot Wheels')}
-                    onChange={() => handleBrandChange('Hot Wheels')}
-                  />
-                  <span className="search-filter-custom-check" />
-                  <span className="search-filter-label">Hot Wheels</span>
-                </label>
-
-                <label className="search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedBrands.includes('Matchbox')}
-                    onChange={() => handleBrandChange('Matchbox')}
-                  />
-                  <span className="search-filter-custom-check" />
-                  <span className="search-filter-label">Matchbox</span>
-                </label>
+            {brands.length > 0 && (
+              <div className="search-filter-group">
+                <h3 className="search-filter-group__title">BRANDS</h3>
+                <div className="search-filter-options">
+                  {brands.map((brand) => (
+                    <label className="search-filter-checkbox" key={brand.slug}>
+                      <input
+                        type="checkbox"
+                        checked={selectedBrands.includes(brand.name)}
+                        onChange={() => handleBrandChange(brand.name)}
+                      />
+                      <span className="search-filter-custom-check" />
+                      <span className="search-filter-label">{brand.name}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* CATEGORY */}
-            <div className="search-filter-group">
-              <h3 className="search-filter-group__title">CATEGORY</h3>
-              <div className="search-filter-options">
-                <label className="search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedCategories.includes('Diecast cars')}
-                    onChange={() => handleCategoryChange('Diecast cars')}
-                  />
-                  <span className="search-filter-custom-check" />
-                  <span className="search-filter-label">Diecast cars</span>
-                </label>
-
-                <label className="search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedCategories.includes('Premium series')}
-                    onChange={() => handleCategoryChange('Premium series')}
-                  />
-                  <span className="search-filter-custom-check" />
-                  <span className="search-filter-label">Premium series</span>
-                </label>
-
-                <label className="search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedCategories.includes('Limited editions')}
-                    onChange={() => handleCategoryChange('Limited editions')}
-                  />
-                  <span className="search-filter-custom-check" />
-                  <span className="search-filter-label">Limited editions</span>
-                </label>
+            {categories.length > 0 && (
+              <div className="search-filter-group">
+                <h3 className="search-filter-group__title">CATEGORY</h3>
+                <div className="search-filter-options">
+                  {categories.map((cat) => (
+                    <label className="search-filter-checkbox" key={cat.slug}>
+                      <input
+                        type="checkbox"
+                        checked={
+                          selectedCategories.includes(cat.slug) ||
+                          selectedCategories.includes(cat.name)
+                        }
+                        onChange={() => handleCategoryChange(cat.slug)}
+                      />
+                      <span className="search-filter-custom-check" />
+                      <span className="search-filter-label">{cat.name}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* PRICE RANGE */}
             <div className="search-filter-group">
               <h3 className="search-filter-group__title">PRICE RANGE</h3>
               <div className="search-price-slider-wrap">
                 <input
                   type="range"
-                  min="199"
+                  min="20"
                   max="4999"
                   step="50"
                   value={maxPrice}
@@ -426,49 +317,47 @@ function SearchResults() {
                   aria-label="Price range"
                 />
                 <div className="search-price-values">
-                  <span>₹199</span>
+                  <span>₹20</span>
                   <span>₹{maxPrice.toLocaleString('en-IN')}</span>
                 </div>
               </div>
             </div>
 
-            {/* SCALE */}
-            <div className="search-filter-group">
-              <h3 className="search-filter-group__title">SCALE</h3>
-              <div className="search-filter-options">
-                <label className="search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedScales.includes('1:64')}
-                    onChange={() => handleScaleChange('1:64')}
-                  />
-                  <span className="search-filter-custom-check" />
-                  <span className="search-filter-label">1:64</span>
-                </label>
+            {filterableAttributes.map((attr) => {
+              const options =
+                attr.type === 'boolean'
+                  ? [
+                      { label: 'Yes', value: 'true' },
+                      { label: 'No', value: 'false' },
+                    ]
+                  : (attr.options || []).map((opt) => ({ label: opt, value: opt }))
 
-                <label className="search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedScales.includes('1:43')}
-                    onChange={() => handleScaleChange('1:43')}
-                  />
-                  <span className="search-filter-custom-check" />
-                  <span className="search-filter-label">1:43</span>
-                </label>
+              return (
+                <div className="search-filter-group" key={attr.key}>
+                  <h3 className="search-filter-group__title">
+                    {attr.label.toUpperCase()}
+                  </h3>
+                  <div className="search-filter-options">
+                    {options.map((option) => (
+                      <label className="search-filter-checkbox" key={option.value}>
+                        <input
+                          type="checkbox"
+                          checked={(selectedAttributes[attr.key] || []).includes(
+                            option.value
+                          )}
+                          onChange={() =>
+                            handleAttributeChange(attr.key, option.value)
+                          }
+                        />
+                        <span className="search-filter-custom-check" />
+                        <span className="search-filter-label">{option.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
 
-                <label className="search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectedScales.includes('1:24')}
-                    onChange={() => handleScaleChange('1:24')}
-                  />
-                  <span className="search-filter-custom-check" />
-                  <span className="search-filter-label">1:24</span>
-                </label>
-              </div>
-            </div>
-
-            {/* AVAILABILITY */}
             <div className="search-filter-group">
               <h3 className="search-filter-group__title">AVAILABILITY</h3>
               <div className="search-filter-options">
@@ -488,13 +377,11 @@ function SearchResults() {
             </div>
           </aside>
 
-          {/* Search Content & Cards */}
           <section className="search-content">
-            {/* Toolbar */}
             <div className="search-toolbar">
               <span className="search-count">
                 {hasQuery
-                  ? `${sortedProducts.length} matching collectibles`
+                  ? `${sortedProducts.length} matching products`
                   : `Showing ${startIndex}-${endIndex} of ${sortedProducts.length} products`}
               </span>
 
@@ -516,12 +403,22 @@ function SearchResults() {
               </div>
             </div>
 
-            {/* Grid or Empty State */}
-            {paginatedProducts.length === 0 ? (
+            {error ? (
+              <div className="search-no-results" role="alert">
+                <h3>Search unavailable</h3>
+                <p>{error}</p>
+              </div>
+            ) : loading ? (
               <div className="search-no-results">
-                <h3>No collectibles match &ldquo;{searchQuery}&rdquo;</h3>
+                <p>Searching catalog...</p>
+              </div>
+            ) : paginatedProducts.length === 0 ? (
+              <div className="search-no-results">
+                <h3>
+                  No products match {hasQuery ? `“${searchQuery}”` : 'your filters'}
+                </h3>
                 <p>
-                  Try checking the spelling, or search for other popular brands like &ldquo;Toyota&rdquo;, &ldquo;Nissan&rdquo;, &ldquo;Porsche&rdquo;, or &ldquo;Defender&rdquo;.
+                  Try checking your spelling, clearing filters, or searching by brand or category.
                 </p>
                 <button
                   type="button"
@@ -567,9 +464,7 @@ function SearchResults() {
                       </div>
 
                       <div className="search-card__body">
-                        <div className="search-card__tag">
-                          {product.brandTag}
-                        </div>
+                        <div className="search-card__tag">{product.brandTag}</div>
 
                         <h2 className="search-card__title">
                           <Link to={`/product_details/${product.id}`}>{product.name}</Link>
@@ -580,10 +475,12 @@ function SearchResults() {
                             ★ {product.rating}
                           </span>
                           <span className="search-card__reviews">
-                            ({product.reviews})
+                            ({product.reviewsCount})
                           </span>
                           <span className="search-card__dot">•</span>
-                          <span className="search-card__stock">In stock</span>
+                          <span className="search-card__stock">
+                            {product.inStock ? 'In stock' : 'Out of stock'}
+                          </span>
                         </div>
 
                         <div className="search-card__footer">
@@ -608,13 +505,12 @@ function SearchResults() {
               </div>
             )}
 
-            {/* Dynamic Pagination: ONLY shows real pages */}
             {sortedProducts.length > 0 && (
               <nav className="search-pagination" aria-label="Pagination">
                 <button
                   type="button"
                   className="search-pagination__prev"
-                  disabled={currentPage === 1}
+                  disabled={safePage === 1}
                   onClick={() => {
                     setCurrentPage((p) => Math.max(1, p - 1))
                     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -633,7 +529,7 @@ function SearchResults() {
                       <button
                         type="button"
                         key={num}
-                        className={`search-pagination__num ${currentPage === num ? 'is-active' : ''}`}
+                        className={`search-pagination__num ${safePage === num ? 'is-active' : ''}`}
                         onClick={() => {
                           setCurrentPage(num)
                           window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -648,7 +544,7 @@ function SearchResults() {
                 <button
                   type="button"
                   className="search-pagination__next"
-                  disabled={currentPage === totalPages}
+                  disabled={safePage === totalPages}
                   onClick={() => {
                     setCurrentPage((p) => Math.min(totalPages, p + 1))
                     window.scrollTo({ top: 0, behavior: 'smooth' })

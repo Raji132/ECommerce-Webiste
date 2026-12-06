@@ -56,3 +56,11 @@ a {
   display: inline-block;
   margin-top: var(--space-4);
 }
+
+.form-error {
+  margin: 8px 0 0;
+  color: #c52e1d;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.4;
+}

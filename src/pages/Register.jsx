@@ -1,15 +1,17 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
-import loginImage from '../assets/images/login_logo.jpg'
+import AuthVisual from '../components/common/AuthVisual.jsx'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateRegistration } from '../utils/authForm.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { useStoreConfig } from '../hooks/useStoreConfig.js'
 import { authApi } from '../services/service.js'
 import './Login.css'
 
 function Register() {
   const navigate = useNavigate()
   const { login } = useAuth()
+  const { shopName } = useStoreConfig()
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -52,17 +54,12 @@ function Register() {
   return (
     <main className="login-page register-page">
       <section className="login-main" aria-label="Create your account">
-        <div className="login-visual" style={{ backgroundImage: `url(${loginImage})` }}>
-          <div className="login-visual__copy">
-            <h1>A small car.<br />A big obsession.</h1>
-            <p>WELCOME TO THE COLLECTOR&apos;S GARAGE</p>
-          </div>
-        </div>
+        <AuthVisual />
 
         <div className="login-panel">
           <div className="login-form-wrap">
-            <h2>Start your collection.</h2>
-            <p className="login-intro">Join a community that gets your obsession.</p>
+            <h2>Create your account.</h2>
+            <p className="login-intro">Shop faster and track your orders with {shopName}.</p>
 
             <form className="login-form register-form" noValidate onSubmit={handleSubmit}>
               <label htmlFor="register-name">Full name</label>
@@ -88,7 +85,7 @@ function Register() {
               <FormError message={error} />
             </form>
 
-            <p className="login-signup">Already a collector? <Link to="/login">Sign in</Link></p>
+            <p className="login-signup">Already have an account? <Link to="/login">Sign in</Link></p>
           </div>
         </div>
       </section>

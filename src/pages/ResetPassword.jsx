@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import loginImage from '../assets/images/login_logo.jpg'
+import AuthVisual from '../components/common/AuthVisual.jsx'
 import FormError from '../components/common/FormError.jsx'
 import Modal from '../components/common/Modal.jsx'
 import { getAuthFormError, validatePasswordReset } from '../utils/authForm.js'
@@ -58,12 +58,7 @@ function ResetPassword() {
   return (
     <main className="login-page">
       <section className="login-main" aria-label="Reset your password">
-        <div className="login-visual" style={{ backgroundImage: `url(${loginImage})` }}>
-          <div className="login-visual__copy">
-            <h1>A small car.<br />A big obsession.</h1>
-            <p>WELCOME TO THE COLLECTOR&apos;S GARAGE</p>
-          </div>
-        </div>
+        <AuthVisual />
 
         <div className="login-panel">
           <div className="login-form-wrap">

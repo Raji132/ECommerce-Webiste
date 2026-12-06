@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth.js'
 import { authApi, userApi } from '../../services/service.js'
 import Button from '../../components/common/Button.jsx'
+import FormError from '../../components/common/FormError.jsx'
 import Modal from '../../components/common/Modal.jsx'
+import { getErrorMessage } from '../../utils/errorHandler.js'
 import '../../components/common/Button.css'
 
 function Profile() {
@@ -64,7 +66,7 @@ function Profile() {
       updateUser(updated)
       setSaved('Profile changes saved.')
     } catch (err) {
-      setError(err.message || 'Could not save profile changes.')
+      setError(getErrorMessage(err, 'Could not save profile changes.'))
     } finally {
       setIsSaving(false)
     }
@@ -107,7 +109,7 @@ function Profile() {
         setIsPasswordModalOpen(false)
       }, 1000)
     } catch (err) {
-      const msg = err.message || 'Could not update password.'
+      const msg = getErrorMessage(err, 'Could not update password.')
       setPasswordError(msg)
       if (
         msg.toLowerCase().includes('old password') ||
@@ -187,7 +189,7 @@ function Profile() {
             Change password
           </Button>
         </div>
-        {error && <p className="form-error" role="alert">{error}</p>}
+        <FormError message={error} />
         {saved && <p className="profile-form__success" role="status">{saved}</p>}
       </form>
 
@@ -232,11 +234,7 @@ function Profile() {
               style={{ height: '40px', padding: '0 12px', border: '1px solid #dcdad2', borderRadius: '4px' }}
             />
           </label>
-          {passwordError && (
-            <p className="form-error" role="alert" style={{ margin: 0 }}>
-              {passwordError}
-            </p>
-          )}
+          <FormError message={passwordError} />
           {passwordSuccess && (
             <p className="profile-form__success" role="status" style={{ margin: 0 }}>
               {passwordSuccess}

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
-import loginImage from '../assets/images/login_logo.jpg'
+import AuthVisual from '../components/common/AuthVisual.jsx'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateEmail } from '../utils/authForm.js'
 import { authApi } from '../services/service.js'
@@ -36,12 +36,7 @@ function ForgotPassword() {
   return (
     <main className="login-page">
       <section className="login-main" aria-label="Forgot your password">
-        <div className="login-visual" style={{ backgroundImage: `url(${loginImage})` }}>
-          <div className="login-visual__copy">
-            <h1>A small car.<br />A big obsession.</h1>
-            <p>WELCOME TO THE COLLECTOR&apos;S GARAGE</p>
-          </div>
-        </div>
+        <AuthVisual />
 
         <div className="login-panel">
           <div className="login-form-wrap">

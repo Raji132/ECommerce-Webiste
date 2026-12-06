@@ -214,7 +214,7 @@
 .pd-discount-badge {
   font-size: 0.68rem;
   font-weight: 800;
-  color: #ed3e29;
+  color: var(--store-accent, #ed3e29);
   letter-spacing: 0.03em;
 }
 
@@ -296,7 +296,7 @@
 .pd-add-to-cart-btn {
   flex: 1;
   height: 44px;
-  background: #ed3e29;
+  background: var(--store-accent, #ed3e29);
   color: #fff;
   border: 0;
   border-radius: 4px;
@@ -356,7 +356,7 @@
 }
 
 .pd-action-link:hover {
-  color: #ed3e29;
+  color: var(--store-accent, #ed3e29);
 }
 
 .pd-heart-icon {
@@ -591,7 +591,7 @@
 
 .pd-related-card__wishlist:hover {
   background: #fff;
-  color: #ed3e29;
+  color: var(--store-accent, #ed3e29);
 }
 
 .pd-related-card__body {
@@ -623,7 +623,7 @@
 }
 
 .pd-related-card__title a:hover {
-  color: #ed3e29;
+  color: var(--store-accent, #ed3e29);
 }
 
 .pd-related-card__meta {

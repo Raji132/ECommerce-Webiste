@@ -1,3 +1,5 @@
+import { getErrorMessage } from './errorHandler.js'
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function validateEmailPassword({ email, password }) {
@@ -52,7 +54,5 @@ export function validatePasswordReset({ password, confirmPassword }) {
 }
 
 export function getAuthFormError(error) {
-  if (typeof error === 'string') return error
-  if (error instanceof Error && error.message) return error.message
-  return 'Something went wrong. Please try again.'
+  return getErrorMessage(error)
 }

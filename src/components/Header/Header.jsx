@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.js'
+import { useStoreConfig } from '../../hooks/useStoreConfig.js'
 import { useWishlist } from '../../context/WishlistContext.jsx'
 import { useCart } from '../../context/CartContext.jsx'
 import './Header.css'
@@ -10,16 +11,19 @@ function Header() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { isLoggedIn, logout } = useAuth()
+  const { branding, categories, shopName } = useStoreConfig()
   const { wishlistCount } = useWishlist()
   const { cartCount } = useCart()
 
   const currentSearchParam = searchParams.get('q') || searchParams.get('search') || ''
+  const [prevSearchParam, setPrevSearchParam] = useState(currentSearchParam)
   const [searchInputValue, setSearchInputValue] = useState(currentSearchParam)
 
   // Keep input synced when URL query changes
-  useEffect(() => {
+  if (currentSearchParam !== prevSearchParam) {
+    setPrevSearchParam(currentSearchParam)
     setSearchInputValue(currentSearchParam)
-  }, [currentSearchParam])
+  }
 
   const isAuthPage = [
     '/login',
@@ -51,6 +55,7 @@ function Header() {
     '/services',
   ].includes(pathname)
 
+  const activeCategorySlug = searchParams.get('category') || ''
   const isAccountActive = pathname.startsWith('/my-account')
 
   function handleLogout() {
@@ -61,19 +66,23 @@ function Header() {
   return (
     <header className="site-header site-header--store">
       {/* Top Black Announcement Bar */}
-      {!isAuthPage && (
+      {!isAuthPage && branding?.announcementText && (
         <div className="store-announcement-bar">
-          <p className="store-announcement-bar__text">
-            FOR THE LOVE OF SMALL CARS. Free shipping on orders ₹1,999+ &nbsp;•&nbsp; 100% authentic collectibles
-          </p>
+          <p className="store-announcement-bar__text">{branding.announcementText}</p>
         </div>
       )}
 
       {/* Main Store Header */}
       <div className="store-header__top">
-        <Link className="site-header__brand" to="/home" aria-label="Apex Collectibles home">
-          <span className="site-header__brand-name">APEX</span>
-          <span className="site-header__brand-caption">COLLECTIBLES</span>
+        <Link
+          className="site-header__brand"
+          to={isLoggedIn ? '/home' : '/login'}
+          aria-label={`${shopName} home`}
+        >
+          <span className="site-header__brand-name">{branding?.brandName || 'APEX'}</span>
+          <span className="site-header__brand-caption">
+            {branding?.brandCaption || 'STORE'}
+          </span>
         </Link>
 
         {!isAuthPage && (
@@ -83,8 +92,8 @@ function Header() {
               name="search"
               value={searchInputValue}
               onChange={handleInputChange}
-              placeholder="Search cars, brands, castings and more"
-              aria-label="Search cars, brands, castings and more"
+              placeholder={branding?.searchPlaceholder || 'Search products, brands and more'}
+              aria-label={branding?.searchPlaceholder || 'Search products, brands and more'}
             />
             <button type="submit" aria-label="Search">⌕</button>
           </form>
@@ -122,15 +131,25 @@ function Header() {
       {!isAuthPage && (
         <div className="store-header__bottom">
           <nav className="site-header__navigation" aria-label="Shop navigation">
-            <Link className={`site-header__link ${isListingActive ? 'is-active' : ''}`} to="/product_listing">Shop all</Link>
-            <Link className="site-header__link" to="/product_listing">New arrivals</Link>
-            <Link className="site-header__link" to="/product_listing">Hot Wheels</Link>
-            <Link className="site-header__link" to="/product_listing">Mini GT</Link>
-            <Link className="site-header__link" to="/product_listing">Matchbox</Link>
-            <Link className="site-header__link" to="/product_listing">Collections</Link>
-            <Link className="site-header__link" to="/product_listing">Accessories</Link>
+            <Link
+              className={`site-header__link ${isListingActive && !activeCategorySlug ? 'is-active' : ''}`}
+              to="/product_listing"
+            >
+              Shop all
+            </Link>
+            {categories.map((cat) => (
+              <Link
+                key={cat.slug}
+                className={`site-header__link ${activeCategorySlug === cat.slug ? 'is-active' : ''}`}
+                to={`/product_listing?category=${encodeURIComponent(cat.slug)}`}
+              >
+                {cat.name}
+              </Link>
+            ))}
           </nav>
-          <Link className="store-header__sale" to="/product_listing">SALE <span aria-hidden="true">↗</span></Link>
+          <Link className="store-header__sale" to="/product_listing">
+            {branding?.saleLabel || 'SALE'} <span aria-hidden="true">↗</span>
+          </Link>
         </div>
       )}
     </header>

@@ -152,7 +152,7 @@
 }
 
 .shop-sidebar__reset:hover {
-  color: #ed3e29;
+  color: var(--store-accent, #ed3e29);
 }
 
 /* Filter Groups */
@@ -402,11 +402,11 @@
 .product-listing-card__wishlist:hover {
   background: #fff;
   transform: scale(1.1);
-  color: #ed3e29;
+  color: var(--store-accent, #ed3e29);
 }
 
 .product-listing-card__wishlist--active {
-  color: #ed3e29 !important;
+  color: var(--store-accent, #ed3e29) !important;
   background: #fff;
 }
 
@@ -441,7 +441,7 @@
 }
 
 .product-listing-card__title a:hover {
-  color: #ed3e29;
+  color: var(--store-accent, #ed3e29);
 }
 
 .product-listing-card__meta {
@@ -572,7 +572,7 @@
 
 .shop-pagination__prev:not(:disabled):hover,
 .shop-pagination__next:not(:disabled):hover {
-  color: #ed3e29;
+  color: var(--store-accent, #ed3e29);
 }
 
 .shop-pagination__numbers {

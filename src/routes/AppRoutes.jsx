@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Loader from '../components/common/Loader.jsx'
 import MainLayout from '../layouts/MainLayout.jsx'
+import { ProtectedRoute, PublicRoute } from './RouteGuards.jsx'
 
 const ForProfessionals = lazy(
   () => import('../pages/ForProfessionals/ForProfessionals.jsx')
@@ -44,52 +45,60 @@ function AppRoutes() {
       <Routes>
         <Route element={<MainLayout />}>
           <Route index element={<Navigate to="/login" replace />} />
-          <Route path="home" element={<Home />} />
-          <Route path="login" element={<Login />} />
-          <Route path="auth-success" element={<AuthSuccess />} />
-          <Route path="register" element={<Register />} />
-          <Route path="forgot-password" element={<ForgotPassword />} />
-          <Route path="verify-code" element={<VerifyCode />} />
-          <Route path="reset-password" element={<ResetPassword />} />
-          <Route path="product_listing" element={<ProductListing />} />
-          <Route path="product-listing" element={<ProductListing />} />
-          <Route path="product_details" element={<ProductDetails />} />
-          <Route path="product_details/:id" element={<ProductDetails />} />
-          <Route path="product-details" element={<ProductDetails />} />
-          <Route path="product-details/:id" element={<ProductDetails />} />
-          <Route path="search" element={<SearchResults />} />
-          <Route path="search_results" element={<SearchResults />} />
-          <Route path="search-results" element={<SearchResults />} />
-          <Route path="wishlist" element={<Wishlist />} />
-          <Route path="cart" element={<Cart />} />
-          <Route path="bag" element={<Cart />} />
-          <Route path="add_to_cart" element={<Cart />} />
-          <Route path="add-to-cart" element={<Cart />} />
-          <Route path="checkout" element={<Checkout />} />
-          <Route path="checkout/card" element={<Checkout initialMethod="card" />} />
-          <Route path="checkout-card" element={<Checkout initialMethod="card" />} />
-          <Route path="checkout/cod" element={<Checkout initialMethod="cod" />} />
-          <Route path="checkout-cod" element={<Checkout initialMethod="cod" />} />
-          <Route path="order-confirmation" element={<OrderConfirmation />} />
-          <Route path="order_confirmation" element={<OrderConfirmation />} />
-          <Route path="shop" element={<ProductListing />} />
-          <Route path="services" element={<ProductListing />} />
-          <Route path="how-it-works" element={<HowItWorks />} />
-          <Route path="for-professionals" element={<ForProfessionals />} />
-          <Route path="my-account" element={<AccountLayout />}>
-            <Route index element={<AccountDashboard />} />
-            <Route path="profile" element={<Profile />} />
-            <Route path="orders" element={<MyOrders />} />
-            <Route path="orders/track" element={<OrderTracking />} />
-            <Route path="orders/:orderId" element={<OrderDetails />} />
-            <Route path="orders/:orderId/invoice" element={<OrderInvoice />} />
-            <Route path="wishlist" element={<AccountWishlist />} />
-            <Route path="addresses" element={<AddressBook />} />
-            <Route path="payment-methods" element={<PaymentMethods />} />
-            <Route path="notifications" element={<AccountPlaceholder title="Notifications" />} />
-            <Route path="support" element={<Support />} />
+
+          {/* Public authentication routes */}
+          <Route element={<PublicRoute />}>
+            <Route path="login" element={<Login />} />
+            <Route path="register" element={<Register />} />
+            <Route path="forgot-password" element={<ForgotPassword />} />
+            <Route path="verify-code" element={<VerifyCode />} />
+            <Route path="reset-password" element={<ResetPassword />} />
           </Route>
-          <Route path="*" element={<NotFound />} />
+          <Route path="auth-success" element={<AuthSuccess />} />
+
+          {/* Protected routes - require verified login */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="home" element={<Home />} />
+            <Route path="product_listing" element={<ProductListing />} />
+            <Route path="product-listing" element={<ProductListing />} />
+            <Route path="product_details" element={<ProductDetails />} />
+            <Route path="product_details/:id" element={<ProductDetails />} />
+            <Route path="product-details" element={<ProductDetails />} />
+            <Route path="product-details/:id" element={<ProductDetails />} />
+            <Route path="search" element={<SearchResults />} />
+            <Route path="search_results" element={<SearchResults />} />
+            <Route path="search-results" element={<SearchResults />} />
+            <Route path="wishlist" element={<Wishlist />} />
+            <Route path="cart" element={<Cart />} />
+            <Route path="bag" element={<Cart />} />
+            <Route path="add_to_cart" element={<Cart />} />
+            <Route path="add-to-cart" element={<Cart />} />
+            <Route path="checkout" element={<Checkout />} />
+            <Route path="checkout/card" element={<Checkout initialMethod="card" />} />
+            <Route path="checkout-card" element={<Checkout initialMethod="card" />} />
+            <Route path="checkout/cod" element={<Checkout initialMethod="cod" />} />
+            <Route path="checkout-cod" element={<Checkout initialMethod="cod" />} />
+            <Route path="order-confirmation" element={<OrderConfirmation />} />
+            <Route path="order_confirmation" element={<OrderConfirmation />} />
+            <Route path="shop" element={<ProductListing />} />
+            <Route path="services" element={<ProductListing />} />
+            <Route path="how-it-works" element={<HowItWorks />} />
+            <Route path="for-professionals" element={<ForProfessionals />} />
+            <Route path="my-account" element={<AccountLayout />}>
+              <Route index element={<AccountDashboard />} />
+              <Route path="profile" element={<Profile />} />
+              <Route path="orders" element={<MyOrders />} />
+              <Route path="orders/track" element={<OrderTracking />} />
+              <Route path="orders/:orderId" element={<OrderDetails />} />
+              <Route path="orders/:orderId/invoice" element={<OrderInvoice />} />
+              <Route path="wishlist" element={<AccountWishlist />} />
+              <Route path="addresses" element={<AddressBook />} />
+              <Route path="payment-methods" element={<PaymentMethods />} />
+              <Route path="notifications" element={<AccountPlaceholder title="Notifications" />} />
+              <Route path="support" element={<Support />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Route>
         </Route>
       </Routes>
     </Suspense>
