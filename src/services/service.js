@@ -1,6 +1,27 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '')
 const DEFAULT_TENANT_CODE = import.meta.env.VITE_TENANT_CODE || 'default'
+
+export function resolveAssetUrl(pathOrUrl) {
+  if (!pathOrUrl) return ''
+  if (/^(https?:)?\/\//i.test(pathOrUrl) || pathOrUrl.startsWith('data:')) {
+    return pathOrUrl
+  }
+  const normalizedPath = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`
+  return `${API_ORIGIN}${normalizedPath}`
+}
+
+function buildQueryString(params = {}) {
+  const query = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, String(value))
+    }
+  })
+  const str = query.toString()
+  return str ? `?${str}` : ''
+}
 
 export function getAuthToken() {
   try {
@@ -29,11 +50,27 @@ export async function apiRequest(
     headers.Authorization = `Bearer ${authToken}`
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    method,
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  })
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method,
+      headers,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    })
+  } catch {
+    if (authToken && !endpoint.startsWith('/auth/me')) {
+      window.dispatchEvent(
+        new CustomEvent('apex:session-invalid', {
+          detail: {
+            message: 'Unable to reach the server. Please sign in again.',
+          },
+        })
+      )
+    }
+    const networkError = new Error('Unable to connect to the server.')
+    networkError.isNetworkError = true
+    throw networkError
+  }
 
   const payload = await response.json().catch(() => null)
 
@@ -42,6 +79,19 @@ export async function apiRequest(
       payload?.message ||
       (Array.isArray(payload?.errors) && payload.errors[0]) ||
       `Request failed (${response.status})`
+
+    if (
+      authToken &&
+      !endpoint.startsWith('/auth/me') &&
+      (response.status === 401 || response.status === 503)
+    ) {
+      window.dispatchEvent(
+        new CustomEvent('apex:session-invalid', {
+          detail: { status: response.status, message: errorMessage },
+        })
+      )
+    }
+
     const error = new Error(errorMessage)
     error.status = response.status
     error.data = payload
@@ -81,5 +131,54 @@ export const userApi = {
   },
   updateProfile(data) {
     return apiRequest('/user/profile', { method: 'PUT', body: data })
+  },
+}
+
+export const catalogApi = {
+  getHome() {
+    return apiRequest('/store/home', { method: 'GET' })
+  },
+  getBrands() {
+    return apiRequest('/brands', { method: 'GET' })
+  },
+  getCategories() {
+    return apiRequest('/categories', { method: 'GET' })
+  },
+  getProducts(params = {}) {
+    return apiRequest(`/products${buildQueryString(params)}`, { method: 'GET' })
+  },
+  getProductById(productId) {
+    return apiRequest(`/products/${encodeURIComponent(productId)}`, {
+      method: 'GET',
+    })
+  },
+}
+
+export const cartApi = {
+  getCart() {
+    return apiRequest('/cart', { method: 'GET' })
+  },
+  addItem(data) {
+    return apiRequest('/cart/items', { method: 'POST', body: data })
+  },
+  updateItem(itemId, data) {
+    return apiRequest(`/cart/items/${encodeURIComponent(itemId)}`, {
+      method: 'PATCH',
+      body: data,
+    })
+  },
+  removeItem(itemId) {
+    return apiRequest(`/cart/items/${encodeURIComponent(itemId)}`, {
+      method: 'DELETE',
+    })
+  },
+}
+
+export const wishlistApi = {
+  getWishlist() {
+    return apiRequest('/wishlist', { method: 'GET' })
+  },
+  toggleItem(data) {
+    return apiRequest('/wishlist', { method: 'POST', body: data })
   },
 }

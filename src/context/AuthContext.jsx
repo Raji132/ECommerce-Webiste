@@ -1,5 +1,7 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { createContext, useState, useEffect, useCallback, useRef } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { authApi } from '../services/service.js'
+import { AUTH_PATHS } from '../utils/authForm.js'
 
 const AuthContext = createContext(null)
 
@@ -20,9 +22,26 @@ function readStoredToken() {
   }
 }
 
+function getSessionInvalidMessage(err) {
+  if (!err?.status || err.status === 503 || err.status >= 500) {
+    return 'Session ended because the database or server is unavailable. Please sign in again.'
+  }
+  return err?.message || 'Your session has expired. Please sign in again.'
+}
+
 export function AuthProvider({ children }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const pathnameRef = useRef(pathname)
+
+  useEffect(() => {
+    pathnameRef.current = pathname
+  }, [pathname])
+
   const [user, setUser] = useState(readStoredUser)
   const [token, setToken] = useState(readStoredToken)
+  const [verifiedToken, setVerifiedToken] = useState('')
+  const isVerifying = Boolean(token) && verifiedToken !== token
 
   useEffect(() => {
     try {
@@ -51,6 +70,7 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     setUser(null)
     setToken('')
+    setVerifiedToken('')
     try {
       localStorage.removeItem('apex_user')
       localStorage.removeItem('apex_token')
@@ -59,33 +79,60 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  // Refresh session profile when token exists
+  const expireSession = useCallback(
+    (message) => {
+      logout()
+      if (!AUTH_PATHS.has(pathnameRef.current)) {
+        navigate('/login', {
+          replace: true,
+          ...(message ? { state: { error: message } } : {}),
+        })
+      }
+    },
+    [logout, navigate]
+  )
+
   useEffect(() => {
-    if (!token) return undefined
+    const handleSessionInvalid = (event) => {
+      expireSession(event?.detail?.message)
+    }
+    window.addEventListener('apex:session-invalid', handleSessionInvalid)
+    return () => {
+      window.removeEventListener('apex:session-invalid', handleSessionInvalid)
+    }
+  }, [expireSession])
+
+  // Verify active session against backend/database on load or token change
+  useEffect(() => {
+    if (!token || verifiedToken === token) {
+      return undefined
+    }
     let active = true
 
     authApi
       .getMe(token)
       .then((profile) => {
-        if (active && profile) {
+        if (!active) return
+        if (profile) {
           setUser(profile)
         }
+        setVerifiedToken(token)
       })
       .catch((err) => {
-        if (active && err.status === 401) {
-          logout()
-        }
+        if (!active) return
+        expireSession(getSessionInvalidMessage(err))
       })
 
     return () => {
       active = false
     }
-  }, [token, logout])
+  }, [token, verifiedToken, expireSession])
 
   const login = useCallback((authData) => {
     if (authData?.user && authData?.token) {
       setUser(authData.user)
       setToken(authData.token)
+      setVerifiedToken(authData.token)
       return authData.user
     }
 
@@ -107,19 +154,11 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, isLoggedIn, login, updateUser, logout }}
+      value={{ user, token, isLoggedIn, isVerifying, login, updateUser, logout }}
     >
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuthContext() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuthContext must be used within an AuthProvider')
-  }
-  return context
 }
 
 export default AuthContext

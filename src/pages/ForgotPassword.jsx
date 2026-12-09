@@ -1,67 +1,73 @@
-import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
-import loginImage from '../assets/images/login_logo.jpg'
+import { Link, useNavigate } from 'react-router-dom'
+import AuthField from '../components/common/AuthField.jsx'
+import AuthShell from '../components/common/AuthShell.jsx'
 import FormError from '../components/common/FormError.jsx'
 import { getAuthFormError, validateEmail } from '../utils/authForm.js'
+import { useAuthForm } from '../hooks/useAuthForm.js'
 import { authApi } from '../services/service.js'
 import './Login.css'
 
 function ForgotPassword() {
   const navigate = useNavigate()
-  const [error, setError] = useState('')
+  const {
+    fieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    validateFields,
+  } = useAuthForm()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
     const email = String(new FormData(event.currentTarget).get('email') || '').trim()
-    const validationError = validateEmail(email)
-    if (validationError) {
-      setError(getAuthFormError(validationError))
+    const emailError = validateEmail(email)
+
+    if (!validateFields(emailError ? { email: emailError } : {})) {
       return
     }
 
-    setError('')
     setIsSubmitting(true)
 
     try {
       await authApi.forgotPassword({ email })
       navigate(`/verify-code?email=${encodeURIComponent(email)}`)
     } catch (err) {
-      setError(getAuthFormError(err))
+      setFormError(getAuthFormError(err))
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <main className="login-page">
-      <section className="login-main" aria-label="Forgot your password">
-        <div className="login-visual" style={{ backgroundImage: `url(${loginImage})` }}>
-          <div className="login-visual__copy">
-            <h1>A small car.<br />A big obsession.</h1>
-            <p>WELCOME TO THE COLLECTOR&apos;S GARAGE</p>
-          </div>
-        </div>
+    <AuthShell
+      ariaLabel="Forgot your password"
+      title="Forgot your password?"
+      subtitle="No worries. We'll send you a verification code."
+    >
+      <form className="login-form recovery-form" noValidate onSubmit={handleSubmit}>
+        <AuthField
+          id="recovery-email"
+          name="email"
+          label="Email address"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          error={fieldErrors.email}
+          onChange={() => clearFieldError('email')}
+        />
 
-        <div className="login-panel">
-          <div className="login-form-wrap">
-            <h2>Forgot your password?</h2>
-            <p className="login-intro">No worries. We&apos;ll send you a verification code.</p>
+        <FormError message={formError} className="form-error--summary" />
+        <button className="login-submit" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Sending code...' : 'Send verification code'}
+        </button>
+      </form>
 
-            <form className="login-form recovery-form" noValidate onSubmit={handleSubmit}>
-              <label htmlFor="recovery-email">Email address</label>
-              <input id="recovery-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
-              <FormError message={error} />
-              <button className="login-submit" type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Sending code...' : 'Send verification code'}
-              </button>
-            </form>
-
-            <Link className="auth-back-link" to="/login">← Back to sign in</Link>
-          </div>
-        </div>
-      </section>
-    </main>
+      <Link className="auth-back-link" to="/login">
+        ← Back to sign in
+      </Link>
+    </AuthShell>
   )
 }
 

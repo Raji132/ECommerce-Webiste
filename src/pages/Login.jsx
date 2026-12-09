@@ -1,17 +1,26 @@
 import './Login.css'
-import loginImage from '../assets/images/login_logo.jpg'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import AuthField from '../components/common/AuthField.jsx'
+import AuthShell from '../components/common/AuthShell.jsx'
 import FormError from '../components/common/FormError.jsx'
-import { getAuthFormError, validateEmailPassword } from '../utils/authForm.js'
+import { getAuthFormError, validateLoginFields } from '../utils/authForm.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { useAuthForm } from '../hooks/useAuthForm.js'
 import { authApi, getGoogleAuthUrl } from '../services/service.js'
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { login } = useAuth()
-  const [error, setError] = useState(() => searchParams.get('error') || '')
+  const {
+    fieldErrors,
+    formError,
+    setFormError,
+    clearFieldError,
+    validateFields,
+  } = useAuthForm(() => searchParams.get('error') || location.state?.error || '')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -20,23 +29,22 @@ function Login() {
     }
   }, [searchParams, setSearchParams])
 
+  useEffect(() => {
+    if (location.state?.error) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.pathname, location.state, navigate])
+
   async function handleSubmit(event) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     const email = String(formData.get('email') || '').trim()
     const password = String(formData.get('password') || '')
 
-    const validationError = validateEmailPassword({
-      email,
-      password,
-    })
-
-    if (validationError) {
-      setError(getAuthFormError(validationError))
+    if (!validateFields(validateLoginFields({ email, password }))) {
       return
     }
 
-    setError('')
     setIsSubmitting(true)
 
     try {
@@ -44,62 +52,71 @@ function Login() {
       login(result)
       navigate('/home')
     } catch (err) {
-      setError(getAuthFormError(err))
+      setFormError(getAuthFormError(err))
     } finally {
       setIsSubmitting(false)
     }
   }
 
   function handleGoogleLogin() {
-    setError('')
+    setFormError('')
     window.location.href = getGoogleAuthUrl()
   }
 
   return (
-    <main className="login-page">
-      <section className="login-main" aria-label="Sign in">
-        <div className="login-visual" style={{ backgroundImage: `url(${loginImage})` }}>
-          <div className="login-visual__copy">
-            <h1>A small car.<br />A big obsession.</h1>
-            <p>WELCOME TO THE COLLECTOR’S GARAGE</p>
-          </div>
+    <AuthShell
+      ariaLabel="Sign in"
+      title="Welcome back."
+      subtitle="Sign in to your collector account."
+    >
+      <form className="login-form" noValidate onSubmit={handleSubmit}>
+        <AuthField
+          id="login-email"
+          name="email"
+          label="Email address"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          error={fieldErrors.email}
+          onChange={() => clearFieldError('email')}
+        />
+
+        <AuthField
+          id="login-password"
+          name="password"
+          label="Password"
+          type="password"
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          error={fieldErrors.password}
+          onChange={() => clearFieldError('password')}
+        />
+
+        <div className="login-options">
+          <label className="login-remember">
+            <input type="checkbox" />
+            <span>Remember me</span>
+          </label>
+          <Link to="/forgot-password">Forgot password?</Link>
         </div>
 
-        <div className="login-panel">
-          <div className="login-form-wrap">
-            <h2>Welcome back.</h2>
-            <p className="login-intro">Sign in to your collector account.</p>
+        <FormError message={formError} className="form-error--summary" />
+        <button className="login-submit" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Signing in...' : 'Sign in'}
+        </button>
+      </form>
 
-            <form className="login-form" noValidate onSubmit={handleSubmit}>
-              <label htmlFor="login-email">Email address</label>
-              <input id="login-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
-
-              <label htmlFor="login-password">Password</label>
-              <input id="login-password" name="password" type="password" placeholder="Enter your password" autoComplete="current-password" required />
-
-              <div className="login-options">
-                <label className="login-remember">
-                  <input type="checkbox" />
-                  <span>Remember me</span>
-                </label>
-                <Link to="/forgot-password">Forgot password?</Link>
-              </div>
-
-              <FormError message={error} />
-              <button className="login-submit" type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Signing in...' : 'Sign in'}
-              </button>
-            </form>
-
-            <p className="login-signup">New here? <Link to="/register">Create an account</Link></p>
-            <button className="login-google" type="button" onClick={handleGoogleLogin}>
-              Continue with Google
-            </button>
-          </div>
-        </div>
-      </section>
-
-    </main>
+      <p className="login-signup">
+        New here? <Link to="/register">Create an account</Link>
+      </p>
+      <button
+        className="login-google"
+        type="button"
+        onClick={handleGoogleLogin}
+      >
+        Continue with Google
+      </button>
+    </AuthShell>
   )
 }
 

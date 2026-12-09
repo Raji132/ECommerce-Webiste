@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Loader from '../components/common/Loader.jsx'
 import MainLayout from '../layouts/MainLayout.jsx'
+import { useAuth } from '../hooks/useAuth.js'
+import { AUTH_PATHS } from '../utils/authForm.js'
 
 const ForProfessionals = lazy(
   () => import('../pages/ForProfessionals/ForProfessionals.jsx')
@@ -36,8 +38,23 @@ const Checkout = lazy(() => import('../pages/Checkout/Checkout.jsx'))
 const OrderConfirmation = lazy(() => import('../pages/OrderConfirmation/OrderConfirmation.jsx'))
 const VerifyCode = lazy(() => import('../pages/VerifyCode.jsx'))
 
+function RequireAuth({ children }) {
+  const { isLoggedIn, isVerifying } = useAuth()
+  if (isVerifying) return null
+  if (!isLoggedIn) {
+    return <Navigate to="/login" replace />
+  }
+  return children
+}
+
 function AppRoutes() {
   const { t } = useTranslation()
+  const { isVerifying } = useAuth()
+  const { pathname } = useLocation()
+
+  if (isVerifying && !AUTH_PATHS.has(pathname)) {
+    return <Loader fullPage label={t('loading')} />
+  }
 
   return (
     <Suspense fallback={<Loader fullPage label={t('loading')} />}>
@@ -76,7 +93,14 @@ function AppRoutes() {
           <Route path="services" element={<ProductListing />} />
           <Route path="how-it-works" element={<HowItWorks />} />
           <Route path="for-professionals" element={<ForProfessionals />} />
-          <Route path="my-account" element={<AccountLayout />}>
+          <Route
+            path="my-account"
+            element={
+              <RequireAuth>
+                <AccountLayout />
+              </RequireAuth>
+            }
+          >
             <Route index element={<AccountDashboard />} />
             <Route path="profile" element={<Profile />} />
             <Route path="orders" element={<MyOrders />} />

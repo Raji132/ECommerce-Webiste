@@ -76,6 +76,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
   padding: 24px clamp(20px, 4vw, 64px);
 }
 
@@ -101,16 +104,27 @@
   flex-direction: column;
 }
 
-.login-form > label {
-  margin: 0 0 9px;
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 clamp(12px, 2.3vh, 20px);
+}
+
+.login-form > label,
+.auth-field > label {
+  margin: 0 0 8px;
   font-size: .75rem;
   font-weight: 650;
 }
 
-.login-form > input {
+.auth-required {
+  color: #ed3e29;
+}
+
+.login-form > input,
+.auth-field > input {
   width: 100%;
   height: clamp(32px, 5.2vh, 48px);
-  margin: 0 0 clamp(12px, 2.5vh, 23px);
   padding: 0 14px;
   color: #192126;
   background: #fff;
@@ -120,13 +134,34 @@
   font-size: .82rem;
 }
 
-.login-form > input::placeholder {
+.login-form > input {
+  margin: 0 0 clamp(12px, 2.5vh, 23px);
+}
+
+.auth-field > input {
+  margin: 0;
+}
+
+.login-form > input::placeholder,
+.auth-field > input::placeholder {
   color: #92999c;
 }
 
-.login-form > input:focus {
+.login-form > input:focus,
+.auth-field > input:focus {
   border-color: #818b8f;
   outline: 2px solid rgb(237 62 41 / 15%);
+}
+
+.auth-field > input.is-invalid,
+.login-form > input.is-invalid {
+  border-color: #c52e1d;
+}
+
+.auth-field > input.is-invalid:focus,
+.login-form > input.is-invalid:focus {
+  border-color: #c52e1d;
+  outline: 2px solid rgb(197 46 29 / 18%);
 }
 
 .login-options {
@@ -186,11 +221,15 @@
   font-weight: 700;
 }
 
-.login-form > .register-consent {
+.auth-consent-field {
+  margin: -2px 0 14px;
+}
+
+.register-consent {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: -2px 0 14px;
+  margin: 0;
   font-size: .7rem;
 }
 
@@ -206,8 +245,8 @@
   color: #333a3d;
 }
 
-.register-form > input {
-  margin-bottom: clamp(10px, 2vh, 18px);
+.register-form .auth-field {
+  margin-bottom: clamp(10px, 1.8vh, 16px);
 }
 
 .auth-back-link {
@@ -278,7 +317,23 @@
   margin: -8px 0 10px;
   color: #c52e1d;
   font-size: .72rem;
+  font-weight: 500;
   line-height: 1.4;
+}
+
+.form-error--field {
+  margin: 5px 0 0;
+}
+
+.form-error--summary {
+  margin: 0 0 12px;
+}
+
+.form-success {
+  margin: 0 0 12px;
+  color: #198038;
+  font-size: .8rem;
+  font-weight: 600;
 }
 
 .login-google {
@@ -354,20 +409,30 @@
   }
 
   .login-form > label,
+  .auth-field > label,
   .login-options,
   .login-signup {
     font-size: .6rem;
   }
 
-  .login-form > label {
+  .login-form > label,
+  .auth-field > label {
     margin-bottom: 5px;
   }
 
-  .login-form > input {
+  .auth-field {
+    margin-bottom: 8px;
+  }
+
+  .login-form > input,
+  .auth-field > input {
     height: 23px;
-    margin-bottom: 10px;
     padding-inline: 8px;
     font-size: .62rem;
+  }
+
+  .login-form > input {
+    margin-bottom: 10px;
   }
 
   .login-options {
@@ -389,8 +454,11 @@
     margin: 12px 0 10px;
   }
 
-  .login-form > .register-consent {
+  .auth-consent-field {
     margin: -2px 0 8px;
+  }
+
+  .register-consent {
     font-size: .52rem;
   }
 
@@ -399,7 +467,7 @@
     height: 9px;
   }
 
-  .register-form > input {
+  .register-form .auth-field {
     margin-bottom: 6px;
   }
 

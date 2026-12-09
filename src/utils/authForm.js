@@ -1,17 +1,78 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+export const AUTH_PATHS = new Set([
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/verify-code',
+  '/reset-password',
+  '/auth-success',
+])
+
+export function validateLoginFields({ email, password }) {
+  const errors = {}
+  const emailError = validateEmail(email)
+  if (emailError) errors.email = emailError
+  if (!password) errors.password = 'Enter your password.'
+  return errors
+}
+
+export function validateRegisterFields({ name, email, phone, password, consent }) {
+  const errors = {}
+  const trimmedName = String(name || '').trim()
+  if (!trimmedName) {
+    errors.name = 'Enter your full name.'
+  } else if (trimmedName.length < 2) {
+    errors.name = 'Use at least 2 characters for your full name.'
+  }
+
+  const emailError = validateEmail(email)
+  if (emailError) errors.email = emailError
+
+  const phoneDigits = String(phone || '').replace(/\D/g, '')
+  if (!phoneDigits) {
+    errors.phone = 'Enter your phone number.'
+  } else if (!/^[0-9]{10,15}$/.test(phoneDigits)) {
+    errors.phone = 'Enter a valid 10 to 15 digit phone number.'
+  }
+
+  if (!password) {
+    errors.password = 'Enter a password.'
+  } else if (String(password).length < 8) {
+    errors.password = 'Use at least 8 characters for your password.'
+  }
+
+  if (!consent) {
+    errors.consent = 'Please agree to the terms and privacy policy.'
+  }
+
+  return errors
+}
+
+export function validateResetPasswordFields({ password, confirmPassword }) {
+  const errors = {}
+  if (!password) {
+    errors.password = 'Enter a new password.'
+  } else if (String(password).length < 8) {
+    errors.password = 'Use at least 8 characters for your password.'
+  }
+
+  if (!confirmPassword) {
+    errors.confirmPassword = 'Confirm your new password.'
+  } else if (password && password !== confirmPassword) {
+    errors.confirmPassword = 'Your passwords do not match.'
+  }
+
+  return errors
+}
+
+export function hasFieldErrors(errors) {
+  return Object.values(errors || {}).some(Boolean)
+}
+
 export function validateEmailPassword({ email, password }) {
-  const normalizedEmail = String(email || '').trim()
-
-  if (!normalizedEmail || !password) {
-    return 'Enter your email address and password.'
-  }
-
-  if (!EMAIL_PATTERN.test(normalizedEmail)) {
-    return 'Enter a valid email address.'
-  }
-
-  return ''
+  const errors = validateLoginFields({ email, password })
+  return errors.email || errors.password || ''
 }
 
 export function validateEmail(email) {
@@ -22,20 +83,8 @@ export function validateEmail(email) {
 }
 
 export function validateRegistration({ name, email, phone, password, consent }) {
-  if (!String(name || '').trim() || String(name || '').trim().length < 2) {
-    return 'Enter your full name.'
-  }
-  const emailError = validateEmail(email)
-  if (emailError) return emailError
-  const phoneDigits = String(phone || '').replace(/\D/g, '')
-  if (!phoneDigits) return 'Enter your phone number.'
-  if (!/^[0-9]{10,15}$/.test(phoneDigits)) {
-    return 'Enter a valid 10 to 15 digit phone number.'
-  }
-  if (!password) return 'Enter a password.'
-  if (String(password).length < 8) return 'Use at least 8 characters for your password.'
-  if (!consent) return 'Please agree to the terms and privacy policy.'
-  return ''
+  const errors = validateRegisterFields({ name, email, phone, password, consent })
+  return errors.name || errors.email || errors.phone || errors.password || errors.consent || ''
 }
 
 export function validateVerificationCode(digits) {
@@ -45,10 +94,8 @@ export function validateVerificationCode(digits) {
 }
 
 export function validatePasswordReset({ password, confirmPassword }) {
-  if (!password || !confirmPassword) return 'Enter and confirm your new password.'
-  if (String(password).length < 8) return 'Use at least 8 characters for your password.'
-  if (password !== confirmPassword) return 'Your passwords do not match.'
-  return ''
+  const errors = validateResetPasswordFields({ password, confirmPassword })
+  return errors.password || errors.confirmPassword || ''
 }
 
 export function getAuthFormError(error) {

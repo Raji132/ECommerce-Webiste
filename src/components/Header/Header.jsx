@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.js'
 import { useWishlist } from '../../context/WishlistContext.jsx'
@@ -14,12 +14,12 @@ function Header() {
   const { cartCount } = useCart()
 
   const currentSearchParam = searchParams.get('q') || searchParams.get('search') || ''
-  const [searchInputValue, setSearchInputValue] = useState(currentSearchParam)
-
-  // Keep input synced when URL query changes
-  useEffect(() => {
-    setSearchInputValue(currentSearchParam)
-  }, [currentSearchParam])
+  const [searchDraft, setSearchDraft] = useState({
+    param: currentSearchParam,
+    value: currentSearchParam,
+  })
+  const searchInputValue =
+    searchDraft.param === currentSearchParam ? searchDraft.value : currentSearchParam
 
   const isAuthPage = [
     '/login',
@@ -38,7 +38,7 @@ function Header() {
 
   function handleInputChange(event) {
     const val = event.target.value
-    setSearchInputValue(val)
+    setSearchDraft({ param: currentSearchParam, value: val })
     if (val.trim() === '' && (pathname === '/search' || pathname === '/search_results')) {
       navigate('/product_listing')
     }
@@ -50,6 +50,54 @@ function Header() {
     '/shop',
     '/services',
   ].includes(pathname)
+
+  const brandParam = (searchParams.get('brand') || '').toLowerCase()
+  const categoryParam = (searchParams.get('category') || '').toLowerCase()
+  const sortParam = (searchParams.get('sort') || '').toLowerCase()
+  const isSaleActive = searchParams.get('sale') === 'true'
+
+  const shopNavLinks = [
+    {
+      label: 'Shop all',
+      to: '/product_listing',
+      isActive:
+        isListingActive &&
+        !brandParam &&
+        !categoryParam &&
+        !sortParam &&
+        !isSaleActive,
+    },
+    {
+      label: 'New arrivals',
+      to: '/product_listing?sort=newest',
+      isActive: isListingActive && sortParam === 'newest',
+    },
+    {
+      label: 'Hot Wheels',
+      to: '/product_listing?brand=Hot+Wheels',
+      isActive: isListingActive && brandParam === 'hot wheels',
+    },
+    {
+      label: 'Mini GT',
+      to: '/product_listing?brand=Mini+GT',
+      isActive: isListingActive && brandParam === 'mini gt',
+    },
+    {
+      label: 'Matchbox',
+      to: '/product_listing?brand=Matchbox',
+      isActive: isListingActive && brandParam === 'matchbox',
+    },
+    {
+      label: 'Collections',
+      to: '/product_listing?category=Collections',
+      isActive: isListingActive && categoryParam === 'collections',
+    },
+    {
+      label: 'Accessories',
+      to: '/product_listing?category=Accessories',
+      isActive: isListingActive && categoryParam === 'accessories',
+    },
+  ]
 
   const isAccountActive = pathname.startsWith('/my-account')
 
@@ -122,15 +170,17 @@ function Header() {
       {!isAuthPage && (
         <div className="store-header__bottom">
           <nav className="site-header__navigation" aria-label="Shop navigation">
-            <Link className={`site-header__link ${isListingActive ? 'is-active' : ''}`} to="/product_listing">Shop all</Link>
-            <Link className="site-header__link" to="/product_listing">New arrivals</Link>
-            <Link className="site-header__link" to="/product_listing">Hot Wheels</Link>
-            <Link className="site-header__link" to="/product_listing">Mini GT</Link>
-            <Link className="site-header__link" to="/product_listing">Matchbox</Link>
-            <Link className="site-header__link" to="/product_listing">Collections</Link>
-            <Link className="site-header__link" to="/product_listing">Accessories</Link>
+            {shopNavLinks.map((item) => (
+              <Link
+                key={item.label}
+                className={`site-header__link ${item.isActive ? 'is-active' : ''}`}
+                to={item.to}
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
-          <Link className="store-header__sale" to="/product_listing">SALE <span aria-hidden="true">↗</span></Link>
+          <Link className="store-header__sale" to="/product_listing?sale=true">SALE <span aria-hidden="true">↗</span></Link>
         </div>
       )}
     </header>

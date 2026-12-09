@@ -1,7 +1,15 @@
-function FormError({ message }) {
+function FormError({ id, message, className = '' }) {
   if (!message) return null
 
-  return <p className="form-error" role="alert">{message}</p>
+  return (
+    <p
+      id={id}
+      className={`form-error${className ? ` ${className}` : ''}`}
+      role="alert"
+    >
+      {message}
+    </p>
+  )
 }
 
 export default FormError
